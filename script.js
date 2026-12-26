@@ -839,6 +839,7 @@ function previewTimerFont(value) {
 }
 
 if (typeof TomSelect !== 'undefined') new TomSelect('#font-picker', {
+    maxOptions: null, // Tom Select shows only 50 options by default
     onInitialize: function() {
         this.hook('after', 'setActiveOption', () => {
             if (this.isOpen) previewTimerFont(this.activeOption?.dataset.value || this.getValue());

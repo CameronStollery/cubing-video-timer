@@ -29,6 +29,7 @@
         };
     }
     if (typeof TomSelect !== 'undefined') new TomSelect(font, {
+        maxOptions: null, // Tom Select shows only 50 options by default
         onInitialize() { this.hook('after', 'setActiveOption', () => {
             if (this.isOpen) refreshStyle(this.activeOption?.dataset.value || this.getValue());
         }); },
