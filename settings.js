@@ -20,6 +20,11 @@
         const splitSize = Number(stored.controls['split-size'] ?? 22);
         stored.controls['split-corner-radius'] = String(Math.round(Math.min(12, splitSize / 2)));
     }
+    // Text opacity used to set cut-out strength, so 100% meant clear holes. Now 0% does.
+    if (stored.controls?.['reverse-text'] === true && !stored.tintedCutOut) {
+        const strength = Number(stored.controls['text-opacity'] ?? 100);
+        if (Number.isFinite(strength)) stored.controls['text-opacity'] = String(100 - strength);
+    }
     for (const input of controls) {
         const value = stored.controls?.[input.id];
         if (input.type === 'checkbox') {
@@ -67,7 +72,7 @@
             toggle.setAttribute('aria-pressed', String(active));
             return [id, active];
         }));
-        return { controls: values, toggles: toggleValues, state: Object.fromEntries([...stateReaders].map(([name, read]) => [name, read()])) };
+        return { tintedCutOut: true, controls: values, toggles: toggleValues, state: Object.fromEntries([...stateReaders].map(([name, read]) => [name, read()])) };
     }
     function save() {
         if (loadingPreset) return;

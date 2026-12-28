@@ -79,7 +79,7 @@ Use MP4 for a quick export without any setup. Use MOV when you need transparency
 
 - The browser records the video in real time, so keep the tab visible until it finishes. Hiding the tab stops the export.
 - The selected frame rate is a target, not a guarantee.
-- Cut-out text can't be exported as MP4 because it needs transparency.
+- Cut-out text can't be exported as MP4 because it needs transparency, unless its text opacity is 100% (solid text).
 - The file size limit is 256 MB.
 - If the browser doesn't support H.264 MP4 recording, a message appears instead of a download. Try another browser or use MOV.
 

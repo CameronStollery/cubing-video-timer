@@ -10,6 +10,8 @@ function page(storage) {
         { id: 'custom-dimensions', type: 'checkbox', checked: false },
         { id: 'padding-top', type: 'range', value: '32', min: '0', max: '2000', disabled: true },
         { id: 'textcolour', type: 'color', value: '#ff0000' },
+        { id: 'reverse-text', type: 'checkbox', checked: false },
+        { id: 'text-opacity', type: 'range', value: '100', min: '0', max: '100' },
         { id: 'split-background-colour', type: 'color', value: '#000000' },
         { id: 'split-background-opacity', type: 'range', value: '100', min: '0', max: '100' },
         { id: 'split-corner-radius', type: 'range', value: '12', min: '0', max: '2000' },
@@ -110,4 +112,16 @@ test('older saved settings carry the timer background over to splits once', () =
     assert.equal(current['split-background-colour'].value, '#abcdef');
     assert.equal(current['split-background-opacity'].value, '70');
     assert.equal(current['split-corner-radius'].value, '0');
+});
+
+test('older cut-out strength converts to text opacity once', () => {
+    let saved;
+    const load = settings => page({ getItem: () => JSON.stringify(settings), setItem: (_, value) => { saved = value; } });
+    const opacity = settings => load(settings).elements['text-opacity'].value;
+    assert.equal(opacity({ controls: { 'reverse-text': true, 'text-opacity': '100' } }), '0');
+    assert.equal(opacity({ controls: { 'reverse-text': true, 'text-opacity': '30' } }), '70');
+    assert.equal(opacity({ controls: { 'reverse-text': true } }), '0');
+    assert.equal(opacity({ controls: { 'reverse-text': false, 'text-opacity': '30' } }), '30');
+    load({ controls: { 'reverse-text': true, 'text-opacity': '30' } }).events.pagehide();
+    assert.equal(opacity(JSON.parse(saved)), '70');
 });

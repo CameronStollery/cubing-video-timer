@@ -433,8 +433,11 @@ test('linked split opacity and cut-out composite stroked text once per panel', (
         for (const reverse of [false, true]) {
             composites.length = 0;
             for (let frame = 0; frame < 2; frame++) drawFrame(canvas, '5', { ...settings, reverse });
-            assert.equal(composites.length, 4);
-            assert.ok(composites.every(item => item.alpha === .4 && item.mode === (reverse ? 'destination-out' : 'source-over')));
+            // Two panels over two frames. Cut-outs clear a full hole first, then tint it.
+            const panel = reverse
+                ? [{ alpha: 1, mode: 'destination-out' }, { alpha: .4, mode: 'lighter' }]
+                : [{ alpha: .4, mode: 'source-over' }];
+            assert.deepEqual(composites, [panel, panel, panel, panel].flat());
         }
         assert.ok(layerText.filter(item => item.text === '5').every(item => item.align === 'left'));
     } finally {

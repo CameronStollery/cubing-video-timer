@@ -225,7 +225,7 @@
             <label class="reverse-option"><input type="checkbox" id="balance-digits"> Optically centre digits</label>
             <p class="help hint">Centres each digit's visible shape in a fixed-width slot. Leave off to keep seven-segment digits aligned to their segments.</p>
             <label class="reverse-option"><input type="checkbox" id="reverse-text"> Reverse / cut-out text</label>
-            <p class="help hint">Cut the numbers out of the background. Text opacity controls cut-out strength; 100% makes clear holes. Use MOV to preserve the holes over another video.</p>
+            <p class="help hint">Cut the numbers out of the background. Text opacity tints the holes with the text colour: 0% is a clear hole, 100% is solid text. Use MOV to preserve the holes over another video.</p>
             <label for="text-opacity">Text opacity:</label>
             <span class="slider-control"><input type="range" id="text-opacity" min="0" max="100" value="100"><input type="number" class="slider-value" id="text-opacity-value" data-slider="text-opacity" value="100" min="0" max="100" step="1" aria-label="Text opacity (%)"><span class="slider-unit" aria-hidden="true">%</span></span>
             <label for="font-size">Font size:</label>
@@ -491,10 +491,10 @@
     </section>
 
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.6.0/dist/js/tom-select.complete.min.js"></script>
-    <script src="settings.js?v=3"></script>
+    <script src="settings.js?v=4"></script>
     <script src="script.js?v=3" ></script>
     <script src="splits.js?v=3"></script>
-    <script src="video-export.js?v=5"></script>
+    <script src="video-export.js?v=6"></script>
     <script src="preview.js?v=2"></script>
     <script src="presets.js?v=2"></script>
     <script src="slider-values.js?v=2"></script>

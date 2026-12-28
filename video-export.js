@@ -233,13 +233,21 @@ const TimerVideo = (() => {
             if (settings.stroke > 0) textContext.strokeText(char, x + offset, baseline);
             x += advance(char);
         }
-        if (layer && showMain) {
+        function compositeText() {
             ctx.save();
+            if (settings.reverse) {
+                // Cut the text out completely, then tint the hole. Adding the tint, rather than
+                // painting it over, keeps antialiased edges seamless up to fully solid text.
+                ctx.globalAlpha = 1;
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.drawImage(layer, 0, 0);
+                ctx.globalCompositeOperation = 'lighter';
+            }
             ctx.globalAlpha = opacity;
-            if (settings.reverse) ctx.globalCompositeOperation = 'destination-out';
             ctx.drawImage(layer, 0, 0);
             ctx.restore();
         }
+        if (layer && showMain) compositeText();
         if (splits.length) {
             const panelLeft = (canvas.width - splitWidth) / 2;
             const panelTop = showMain ? top + height + splitGap : (canvas.height - splitHeight) / 2;
@@ -298,11 +306,7 @@ const TimerVideo = (() => {
                 drawSplitText(split.name, columnsLeft, y, 'left');
                 drawSplitText(labels[index], columnsLeft + columnsWidth, y, 'right');
             });
-            if (splitCtx !== ctx) {
-                ctx.globalAlpha = opacity;
-                if (settings.reverse) ctx.globalCompositeOperation = 'destination-out';
-                ctx.drawImage(layer, 0, 0);
-            }
+            if (splitCtx !== ctx) compositeText();
             ctx.restore();
         }
         const inkMargin = settings.size * 0.3 + settings.stroke;
@@ -426,7 +430,16 @@ if (typeof document !== 'undefined') {
         if (reverseInput.checked) include.checked = true;
         include.disabled = reverseInput.checked;
     }
-    reverseInput.addEventListener('change', syncReverseMode);
+    reverseInput.addEventListener('change', () => {
+        syncReverseMode();
+        // Solid text hides the cut-out and clear text is invisible without it, so swap those
+        // extremes when switching modes. Keep any opacity in between.
+        const opacity = document.getElementById('text-opacity');
+        if (opacity.value === (reverseInput.checked ? '100' : '0')) {
+            opacity.value = reverseInput.checked ? '0' : '100';
+            updateOpacity();
+        }
+    });
     syncReverseMode();
     const number = id => Number(document.getElementById(id).value);
     const videoWidthInput = document.getElementById('video-width');
@@ -586,7 +599,7 @@ if (typeof document !== 'undefined') {
         const hold = number('end-hold');
         const stop = (number('stopTimerHours') * 3600 + number('stopTimerMinutes') * 60 + number('stopTimerSeconds')) * 1000;
         const speed = number('speedmult');
-        if (settings.reverse && (settings.exportVisual !== 'splits' || settings.splitsMatchMain) && document.getElementById('video-format').value === 'mp4') {
+        if (settings.reverse && settings.textOpacity < 1 && (settings.exportVisual !== 'splits' || settings.splitsMatchMain) && document.getElementById('video-format').value === 'mp4') {
             status.textContent = 'Choose MOV for cut-out text. H.264 MP4 cannot preserve the transparent holes needed to show the video underneath.';
             return;
         }
