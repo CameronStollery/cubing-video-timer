@@ -16,24 +16,22 @@ test('optical digit placement centers narrow and overhanging glyphs without chan
     }
 });
 
-test('every numeral is optically centered in a stable cell for all font families', () => {
+test('every numeral is optically centered in a stable cell', () => {
     const { alignedDigitOffset } = require('./video-export.js');
     const ctx = { measureText(char) {
         return char === '1'
             ? { width: 100, actualBoundingBoxLeft: -80, actualBoundingBoxRight: 100 }
             : { width: 100, actualBoundingBoxLeft: 0, actualBoundingBoxRight: 100 };
     } };
-    for (const font of ['7-Segment Display', '7-Segment Display Mini Light', 'Arial']) {
-        for (const text of ['1', '11', '10', '01', '1.11', '11:11:11.111']) {
-            [...text].forEach((char, index) => {
-                if (!/[0-9]/.test(char)) return;
-                const metrics = ctx.measureText(char);
-                const offset = alignedDigitOffset(ctx, char, 100, font);
-                const inkCenter = index * 100 + offset +
-                    (metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft) / 2;
-                assert.equal(inkCenter, index * 100 + 50, `${font}: ${text}`);
-            });
-        }
+    for (const text of ['1', '11', '10', '01', '1.11', '11:11:11.111']) {
+        [...text].forEach((char, index) => {
+            if (!/[0-9]/.test(char)) return;
+            const metrics = ctx.measureText(char);
+            const offset = alignedDigitOffset(ctx, char, 100);
+            const inkCenter = index * 100 + offset +
+                (metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft) / 2;
+            assert.equal(inkCenter, index * 100 + 50, text);
+        });
     }
 });
 

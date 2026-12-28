@@ -99,7 +99,7 @@ const TimerVideo = (() => {
     function digitOffset(metrics, cellWidth) {
         return (cellWidth - metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight) / 2 + metrics.actualBoundingBoxLeft;
     }
-    function alignedDigitOffset(ctx, char, cellWidth, font) {
+    function alignedDigitOffset(ctx, char, cellWidth) {
         // Center visible ink inside a fixed-width cell, including seven-segment 1.
         // Never shift the whole string: neighbouring digits and separators stay put.
         return digitOffset(ctx.measureText(char), cellWidth);
@@ -220,7 +220,7 @@ const TimerVideo = (() => {
         textContext.textBaseline = 'alphabetic';
         textContext.textAlign = 'left';
         for (const char of showMain ? textValue : '') {
-            const offset = settings.balanceDigits && /[0-9]/.test(char) ? alignedDigitOffset(ctx, char, digitWidth, settings.font) : 0;
+            const offset = settings.balanceDigits && /[0-9]/.test(char) ? alignedDigitOffset(ctx, char, digitWidth) : 0;
             textContext.fillText(char, x + offset, baseline);
             if (settings.stroke > 0) textContext.strokeText(char, x + offset, baseline);
             x += advance(char);
@@ -273,7 +273,7 @@ const TimerVideo = (() => {
                     splitCtx.textAlign = 'left';
                     for (const char of value) {
                         const offset = settings.balanceDigits && /[0-9]/.test(char)
-                            ? alignedDigitOffset(splitCtx, char, digitWidth, settings.font) : 0;
+                            ? alignedDigitOffset(splitCtx, char, digitWidth) : 0;
                         splitCtx.fillText(char, cursor + offset, y);
                         if (settings.stroke > 0) splitCtx.strokeText(char, cursor + offset, y);
                         cursor += advance(char);
@@ -494,7 +494,7 @@ if (typeof document !== 'undefined') {
             if (span.style.left !== shift) span.style.left = shift;
         }
         for (const digit of document.querySelectorAll('#timer > .digit')) {
-            const offset = settings.balanceDigits ? TimerVideo.alignedDigitOffset(measure, digit.textContent, cellWidth, settings.font) : 0;
+            const offset = settings.balanceDigits ? TimerVideo.alignedDigitOffset(measure, digit.textContent, cellWidth) : 0;
             const indent = `${offset}px`;
             const align = settings.balanceDigits ? 'left' : '';
             if (digit.style.textIndent !== indent) digit.style.textIndent = indent;
