@@ -13,6 +13,13 @@
     } catch {
         notice.textContent = 'Saved settings could not be loaded. Browser storage may be unavailable.';
     }
+    // Splits used to share the timer background. Keep that look for older saved settings and presets.
+    if (stored.controls?.bgcolour !== undefined && stored.controls['split-background-colour'] === undefined) {
+        stored.controls['split-background-colour'] = stored.controls.bgcolour;
+        stored.controls['split-background-opacity'] = stored.controls['background-opacity'];
+        const splitSize = Number(stored.controls['split-size'] ?? 22);
+        stored.controls['split-corner-radius'] = String(Math.round(Math.min(12, splitSize / 2)));
+    }
     for (const input of controls) {
         const value = stored.controls?.[input.id];
         if (input.type === 'checkbox') {

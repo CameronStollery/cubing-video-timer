@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width,
     initial-scale=1.0">
     <title>Cubing Video Timer</title>
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
     <link rel="stylesheet" href="fonts.css?v=2">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:400,400i,700,700i|Roboto:400,400i,700,700i|Lato:400,400i,700,700i|Poppins:400,400i,700,700i|Inter:400,400i,700,700i&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat:400,400i,700,700i|Raleway:400,400i,700,700i|Nunito:400,400i,700,700i|Ubuntu:400,400i,700,700i|Roboto+Mono:400,400i,700,700i|Source+Code+Pro:400,400i,700,700i|IBM+Plex+Mono:400,400i,700,700i|Merriweather:400,400i,700,700i|Playfair+Display:400,400i,700,700i|Orbitron:400,700&amp;display=swap">
@@ -307,7 +307,14 @@
                 <p class="help hint">Keeps all appearance settings linked to the main timer. Turn off to restore your separate split styling. Names, timings and the name–time gap stay independent.</p>
                 <div id="split-custom-style">
                 <label class="check-row"><input type="checkbox" id="splits-background" checked> Give splits their own background</label>
-                <p class="help hint">The panel uses your timer background colour. Adjust its text, border and spacing independently below.</p>
+                <div id="split-background-controls">
+                <fieldset class="split-text-controls split-background-row">
+                    <legend>Split background</legend>
+                    <div class="control"><label for="split-background-colour">Background colour:</label><input type="color" id="split-background-colour" value="#000000"></div>
+                    <div class="control"><label for="split-background-opacity">Background opacity:</label><span class="slider-control"><input type="range" id="split-background-opacity" min="0" max="100" step="1" value="100" aria-describedby="split-background-opacity-help"><input type="number" class="slider-value" id="split-background-opacity-value" data-slider="split-background-opacity" min="0" max="100" step="1" value="100" aria-label="Split background opacity (%)"><span class="slider-unit" aria-hidden="true">%</span></span><p id="split-background-opacity-help" class="help hint">Fill only; border stays unchanged.</p></div>
+                    <div class="control"><label for="split-corner-radius">Corner roundness:</label><span class="slider-control"><input type="range" id="split-corner-radius" min="0" max="2000" step="1" value="12" aria-describedby="split-corner-radius-help"><input type="number" class="slider-value" id="split-corner-radius-value" data-slider="split-corner-radius" min="0" max="2000" step="1" value="12" aria-label="Split background corner radius (px)"><span class="slider-unit" aria-hidden="true">px</span></span><p id="split-corner-radius-help" class="help hint">0 gives square corners.</p></div>
+                </fieldset>
+                </div>
                 <fieldset class="split-text-controls">
                     <legend>Split text</legend>
                     <div class="control"><label for="split-font">Font:</label><select id="split-font">
@@ -484,10 +491,10 @@
     </section>
 
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.6.0/dist/js/tom-select.complete.min.js"></script>
-    <script src="settings.js?v=2"></script>
-    <script src="script.js?v=2" ></script>
-    <script src="splits.js?v=2"></script>
-    <script src="video-export.js?v=3"></script>
+    <script src="settings.js?v=3"></script>
+    <script src="script.js?v=3" ></script>
+    <script src="splits.js?v=3"></script>
+    <script src="video-export.js?v=5"></script>
     <script src="preview.js?v=2"></script>
     <script src="presets.js?v=2"></script>
     <script src="slider-values.js?v=2"></script>

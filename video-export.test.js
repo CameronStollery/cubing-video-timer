@@ -476,6 +476,62 @@ test('split borders are independent unless main styling is linked', () => {
     assert.equal(settings.splitBorder.width, 6, 'linking preserves independent settings');
 });
 
+test('split background colour and corner rounding are independent unless main styling is linked', () => {
+    const panels = [];
+    let radius;
+    const ctx = {
+        measureText: () => ({ width: 10, fontBoundingBoxAscent: 15, fontBoundingBoxDescent: 5 }),
+        clearRect() {}, beginPath() {}, save() {}, restore() {}, fillText() {},
+        roundRect: (...args) => { radius = args[4]; },
+        fill() { panels.push({ fill: this.fillStyle, radius }); }
+    };
+    const canvas = { width: 640, height: 480, getContext: () => ctx };
+    const settings = {
+        font: '20px Arial', size: 20, lineHeight: 24, padding: { top: 0, right: 0, bottom: 0, left: 0 },
+        includeShape: true, custom: true, shapeWidth: 200, shapeHeight: 100, radius: 10,
+        borderStyle: 'none', background: 'rgba(0, 0, 0, 1)', colour: '#ffffff', stroke: 0,
+        splits: [{ name: 'Cross', time: 0 }], stopTime: 5000, splitsBackground: true,
+        splitBackground: { fill: 'rgba(0, 255, 0, 0.5)', radius: 4 }
+    };
+    const main = { fill: 'rgba(0, 0, 0, 1)', radius: 10 };
+    drawFrame(canvas, '5', settings);
+    assert.deepEqual(panels, [main, { fill: 'rgba(0, 255, 0, 0.5)', radius: 4 }]);
+    panels.length = 0;
+    drawFrame(canvas, '5', { ...settings, splitBackground: { ...settings.splitBackground, radius: 0 } });
+    assert.equal(panels[1].radius, 0, 'zero gives square corners');
+    panels.length = 0;
+    drawFrame(canvas, '5', { ...settings, splitsMatchMain: true });
+    assert.deepEqual(panels, [main, main]);
+    panels.length = 0;
+    drawFrame(canvas, '5', { ...settings, splitsBackground: false });
+    assert.deepEqual(panels, [main]);
+});
+
+test('border corners follow the background corners on every frame', () => {
+    const strokes = [];
+    let clips = 0;
+    const ctx = {
+        measureText: () => ({ width: 10, fontBoundingBoxAscent: 15, fontBoundingBoxDescent: 5 }),
+        clearRect() {}, beginPath() {}, setLineDash() {}, save() {}, restore() {}, fill() {}, fillText() {}, strokeText() {},
+        clip() { clips++; },
+        roundRect(...args) { this.radius = args[4]; },
+        stroke() { strokes.push({ join: this.lineJoin, radius: this.radius }); }
+    };
+    const canvas = { width: 640, height: 480, getContext: () => ctx };
+    const settings = {
+        font: '20px Arial', size: 20, lineHeight: 24, padding: { top: 0, right: 0, bottom: 0, left: 0 },
+        includeShape: true, custom: true, shapeWidth: 200, shapeHeight: 100, radius: 0,
+        borderStyle: 'solid', borderWidth: 20, borderColour: '#ffffff', background: '#000000', colour: '#ffffff', stroke: 2,
+        splits: [{ name: 'Cross', time: 0 }], stopTime: 5000, splitsBackground: true,
+        splitBackground: { fill: '#000000', radius: 0 }, splitBorder: { style: 'solid', width: 20, colour: '#00ff00' }
+    };
+    for (let frame = 0; frame < 2; frame++) drawFrame(canvas, '5', settings);
+    assert.deepEqual(strokes, Array(4).fill({ join: 'miter', radius: 0 }));
+    assert.equal(clips, 0);
+    drawFrame(canvas, '5', { ...settings, radius: 4, splitBackground: { fill: '#000000', radius: 4 } });
+    assert.equal(clips, 2, 'slightly rounded corners trim a thick border to the background');
+});
+
 test('separate exports draw only the selected visual, centered with independent fit bounds', () => {
     const texts = [], shapes = [];
     const ctx = {

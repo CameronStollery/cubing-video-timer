@@ -10,6 +10,9 @@ function page(storage) {
         { id: 'custom-dimensions', type: 'checkbox', checked: false },
         { id: 'padding-top', type: 'range', value: '32', min: '0', max: '2000', disabled: true },
         { id: 'textcolour', type: 'color', value: '#ff0000' },
+        { id: 'split-background-colour', type: 'color', value: '#000000' },
+        { id: 'split-background-opacity', type: 'range', value: '100', min: '0', max: '100' },
+        { id: 'split-corner-radius', type: 'range', value: '12', min: '0', max: '2000' },
         { id: 'video-format', tagName: 'SELECT', value: 'mov', options: [{ value: 'mov' }, { value: 'mp4' }] }
     ].map(c => ({ tagName: 'INPUT', validity: { valid: true }, closest: () => true, ...c }));
     const elements = Object.fromEntries(controls.map(c => [c.id, c]));
@@ -94,4 +97,17 @@ test('reset restores standard defaults and clears saved lock state without touch
     assert.equal(next.elements['italic-toggle'].classList.contains('active'), true);
     assert.equal(Object.keys(next.window.TimerSettings.state).length, 0);
     assert.equal(data.get('cubing-video-timer.presets.v1'), 'named presets remain here');
+});
+
+test('older saved settings carry the timer background over to splits once', () => {
+    const load = controls => page({ getItem: () => JSON.stringify({ controls }), setItem() {} }).elements;
+    const older = load({ bgcolour: '#123456', 'background-opacity': '40', 'split-size': '16' });
+    assert.equal(older['split-background-colour'].value, '#123456');
+    assert.equal(older['split-background-opacity'].value, '40');
+    assert.equal(older['split-corner-radius'].value, '8');
+    const current = load({ bgcolour: '#123456', 'background-opacity': '40', 'split-background-colour': '#abcdef',
+        'split-background-opacity': '70', 'split-corner-radius': '0' });
+    assert.equal(current['split-background-colour'].value, '#abcdef');
+    assert.equal(current['split-background-opacity'].value, '70');
+    assert.equal(current['split-corner-radius'].value, '0');
 });

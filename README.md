@@ -39,7 +39,7 @@ and the last ends at the main stop time.
 Rows display in start-time order and reserve space so playback stays stable. With **Live split times**,
 the active segment counts up from zero; completed durations freeze and future segments show a dash.
 Without live updates, durations appear only when segments finish. This applies to previews and exports.
-An optional separate rounded background follows the timer background colour and opacity; split text has
+**Give splits their own background** adds a panel with its own colour, opacity, corner roundness, border and spacing; split text has
 independent font, size, colour, opacity, bold and italic controls. Font highlighting previews live, and size
 uses a slider with an editable value. These styles apply to both names and split times. Splits are included in MOV/MP4 exports,
 saved settings, and named presets. Use **Fit frame to timer** to include the full panel in your video.

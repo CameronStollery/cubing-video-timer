@@ -11,6 +11,12 @@
     }
     matchMain.addEventListener('change', updateLinkedStyle);
     updateLinkedStyle();
+    const ownBackground = document.getElementById('splits-background');
+    function updateBackgroundControls() {
+        document.getElementById('split-background-controls').hidden = !ownBackground.checked;
+    }
+    ownBackground.addEventListener('change', updateBackgroundControls);
+    updateBackgroundControls();
     let previewFont = font.value;
     function refreshStyle(value = font.value) {
         previewFont = value;

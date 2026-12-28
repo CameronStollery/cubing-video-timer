@@ -301,6 +301,7 @@ legend + .help { margin-top: 0; }
 .split-text-controls .control > label { display: block; margin-bottom: 7px; color: #526176; }
 .split-text-toggles { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 @media (max-width: 600px) { .split-text-controls { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 701px) { .split-background-row { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); } }
 .split-slider-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; margin: 12px 0 0; }
 .split-border { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 10px; margin-bottom: 16px; }
 .split-border .split-slider-row { flex: 1 1 320px; min-width: 0; margin: 0; }

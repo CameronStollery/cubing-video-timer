@@ -919,12 +919,15 @@ updateFontStyle();
 window.TimerSettings?.registerState('shapeRatio', () => lockedAspectRatio);
 window.TimerSettings?.registerState('spacingProportions', () => spacingProportions);
 
+function backgroundFill(hex, opacityPercent) {
+    const channels = [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16));
+    return `rgba(${channels.join(', ')}, ${Number(opacityPercent) / 100})`;
+}
+
 function updateOpacity() {
     const backgroundOpacity = document.getElementById('background-opacity').value;
     const textOpacity = document.getElementById('text-opacity').value;
-    const hex = bgColourInput.value;
-    const channels = [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16));
-    timer.style.backgroundColor = `rgba(${channels.join(', ')}, ${Number(backgroundOpacity) / 100})`;
+    timer.style.backgroundColor = backgroundFill(bgColourInput.value, backgroundOpacity);
     timer.style.color = textColourInput.value;
     timer.style.setProperty('--text-opacity', Number(textOpacity) / 100);
     updateNumberField('background-opacity', backgroundOpacity);

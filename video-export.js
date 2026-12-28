@@ -122,7 +122,8 @@ const TimerVideo = (() => {
                 colour: settings.colour, opacity: settings.textOpacity ?? 1 },
             splitPadding: settings.padding,
             splitBorder: { style: settings.borderStyle, width: settings.borderWidth, colour: settings.borderColour },
-            splitsBackground: settings.includeShape
+            splitsBackground: settings.includeShape,
+            splitBackground: { fill: settings.background, radius: settings.radius }
         };
     }
 
@@ -149,6 +150,7 @@ const TimerVideo = (() => {
         const splitGap = splits.length ? Math.ceil(splitSize * .7) : 0;
         const splitBorderSettings = settings.splitBorder ?? { style: settings.borderStyle, width: settings.borderWidth, colour: settings.borderColour };
         const splitBorder = settings.splitsBackground && splitBorderSettings.style !== 'none' ? (splitBorderSettings.width || 0) : 0;
+        const splitBackground = settings.splitBackground ?? { fill: settings.background, radius: Math.min(12, splitSize / 2) };
         const splitPadding = settings.splitPadding ?? { top: 10, right: 16, bottom: 10, left: 16 };
         const splitContentHeight = splitRowHeight * splits.length;
         const splitCustom = settings.splitsMatchMain && settings.custom;
@@ -178,13 +180,18 @@ const TimerVideo = (() => {
             path(0);
             ctx.fillStyle = settings.background;
             ctx.fill();
-            drawBorder(path, width, height);
+            drawBorder(path, width, height, settings.oval ? Infinity : settings.radius);
         }
-        function drawBorder(path, borderBoxWidth, borderBoxHeight, appearance = { style: settings.borderStyle, width: border, colour: settings.borderColour }) {
+        function drawBorder(path, borderBoxWidth, borderBoxHeight, radius, appearance = { style: settings.borderStyle, width: border, colour: settings.borderColour }) {
             if (appearance.style !== 'none' && appearance.width > 0) {
                 ctx.strokeStyle = appearance.colour;
                 ctx.lineWidth = Math.min(appearance.width, borderBoxWidth / 2, borderBoxHeight / 2);
                 const b = ctx.lineWidth;
+                // Text drawing leaves round joins behind, which would round off square corners.
+                ctx.lineJoin = 'miter';
+                // A corner tighter than half the border cannot be stroked exactly, so trim it to the background.
+                const trim = radius > 0 && radius < b / 2;
+                if (trim) { ctx.save(); path(0); ctx.clip(); }
                 ctx.setLineDash(appearance.style === 'dashed' ? [b * 3, b * 3] : appearance.style === 'dotted' ? [0, b * 2] : []);
                 ctx.lineCap = appearance.style === 'dotted' ? 'round' : 'butt';
                 if (appearance.style === 'double' && b >= 3) {
@@ -192,6 +199,7 @@ const TimerVideo = (() => {
                     path(b / 6); ctx.stroke();
                     path(b * 5 / 6); ctx.stroke();
                 } else { path(b / 2); ctx.stroke(); }
+                if (trim) ctx.restore();
                 ctx.setLineDash([]);
             }
         }
@@ -244,15 +252,15 @@ const TimerVideo = (() => {
                     if (settings.splitsMatchMain && settings.oval) {
                         ctx.ellipse(panelLeft + splitWidth / 2, panelTop + splitHeight / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
                     } else {
-                        const radius = settings.splitsMatchMain ? settings.radius : Math.min(12, splitSize / 2);
                         ctx.roundRect(panelLeft + inset, panelTop + inset, w, h,
-                            Math.max(0, Math.min(radius, splitWidth / 2, splitHeight / 2) - inset));
+                            Math.max(0, Math.min(splitBackground.radius, splitWidth / 2, splitHeight / 2) - inset));
                     }
                 };
                 panelPath(0);
-                ctx.fillStyle = settings.background;
+                ctx.fillStyle = splitBackground.fill;
                 ctx.fill();
-                drawBorder(panelPath, splitWidth, splitHeight, splitBorderSettings);
+                drawBorder(panelPath, splitWidth, splitHeight,
+                    settings.splitsMatchMain && settings.oval ? Infinity : splitBackground.radius, splitBorderSettings);
             }
             // Composite fill and stroke together, matching the main timer's opacity/cut-out behavior.
             const splitCtx = settings.splitsMatchMain && layer ? textContext : ctx;
@@ -462,6 +470,10 @@ if (typeof document !== 'undefined') {
                 width: number('split-border-width'), colour: document.getElementById('split-border-colour').value },
             splitPadding: Object.fromEntries(['top', 'right', 'bottom', 'left'].map(side => [side, number(`split-padding-${side}`)])),
             splitsBackground: document.getElementById('splits-background').checked,
+            splitBackground: {
+                fill: backgroundFill(document.getElementById('split-background-colour').value, number('split-background-opacity')),
+                radius: number('split-corner-radius')
+            },
             splitsLive: document.getElementById('splits-live').checked,
             elapsed: Number(timer.dataset.elapsed) || 0,
             stopTime: stopTime(),
