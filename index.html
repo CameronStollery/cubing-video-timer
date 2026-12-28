@@ -466,7 +466,9 @@
                 <option value="mov" selected>MOV — ProRes 4444 (transparent background)</option>
                 <option value="mp4">MP4 — browser recording</option>
             </select>
-        </div><p id="video-format-help" class="help">MOV exports ProRes 4444 with a transparent background. Requires python3 server.py and FFmpeg; see <a href="https://github.com/CameronStollery/cubing-video-timer#run-locally">README</a> for setup.</p>
+        </div><p id="mov-help" class="help">MOV exports ProRes 4444 with a transparent background and exact frame timing. Requires running a local server - see <a href="https://github.com/CameronStollery/cubing-video-timer#run-locally">README</a> for setup.</p>
+        <p id="mp4-help" class="help" hidden>H.264 MP4 does not support a transparent background; transparent areas become black. Recording takes the video’s duration and needs this tab visible the whole time. FPS is a target and the browser may drop frames. Use MOV for exact frame timing and a transparent background.</p>
+        <p id="mp4-unsupported-help" class="help" hidden>This browser does not support H.264 MP4 recording. Choose MOV or try another browser.</p>
                 <div class="export-actions"><button type="button" id="download-video">Download MOV</button><button type="button" id="cancel-export" hidden>Cancel export</button></div>
                 <p class="help">Uses your timing settings, including End hold for the final time. Maximum 10 minutes and 256 MB.</p>
 <progress id="export-progress" value="0" max="1" hidden aria-label="Video export progress"></progress><p id="export-status" role="status"></p><a id="export-download" hidden>Save timer.mov</a>
@@ -484,7 +486,7 @@
     <script src="settings.js?v=2"></script>
     <script src="script.js?v=2" ></script>
     <script src="splits.js?v=2"></script>
-    <script src="video-export.js?v=2"></script>
+    <script src="video-export.js?v=3"></script>
     <script src="preview.js?v=2"></script>
     <script src="presets.js?v=2"></script>
     <script src="slider-values.js?v=2"></script>

@@ -551,11 +551,10 @@ if (typeof document !== 'undefined') {
     function updateFormatHelp() {
         const mp4 = document.getElementById('video-format').value === 'mp4';
         button.textContent = mp4 ? 'Download MP4' : 'Download MOV';
-        document.getElementById('video-format-help').textContent = mp4
-            ? (TimerVideo.mp4MimeType()
-                ? 'H.264 MP4 does not support a transparent background; transparent areas become black. Recording takes the video’s duration: keep this tab visible. FPS is a target; the browser may drop frames. Use MOV for exact frame timing and a transparent background.'
-                : 'This browser does not support H.264 MP4 recording. Choose MOV or try another browser.')
-            : 'MOV exports ProRes 4444 with a transparent background and exact frame timing for QuickTime and video editors. Requires the local server: python3 server.py (with FFmpeg installed).';
+        const mp4Supported = Boolean(TimerVideo.mp4MimeType());
+        document.getElementById('mov-help').hidden = mp4;
+        document.getElementById('mp4-help').hidden = !mp4 || !mp4Supported;
+        document.getElementById('mp4-unsupported-help').hidden = !mp4 || mp4Supported;
     }
     document.getElementById('video-format').addEventListener('change', updateFormatHelp);
     updateFormatHelp();
