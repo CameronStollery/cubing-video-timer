@@ -463,11 +463,12 @@
             </select>
             <label for="video-format">File format:</label>
             <select id="video-format">
-                <option value="mov" selected>MOV — ProRes 4444 (transparent background)</option>
-                <option value="mp4">MP4 — browser recording</option>
+                <option value="mp4" selected>MP4 — browser recording</option>
+                <option value="mov">MOV — ProRes 4444 (transparent background)</option>
             </select>
-        </div><p id="mov-help" class="help">MOV exports ProRes 4444 with a transparent background and exact frame timing. Requires running a local server - see <a href="https://github.com/CameronStollery/cubing-video-timer#run-locally">README</a> for setup.</p>
-        <p id="mp4-help" class="help" hidden>H.264 MP4 does not support a transparent background; transparent areas become black. Recording takes the video’s duration and needs this tab visible the whole time. FPS is a target and the browser may drop frames. Use MOV for exact frame timing and a transparent background.</p>
+        </div>
+        <p id="mp4-help" class="help">H.264 MP4 does not support a transparent background; transparent areas become black. Recording takes the video’s duration and needs this tab visible the whole time. FPS is a target and the browser may drop frames. Use MOV for exact frame timing and a transparent background.</p>
+        <p id="mov-help" class="help" hidden>MOV exports ProRes 4444 with a transparent background and exact frame timing. Requires running a local server - see <a href="https://github.com/CameronStollery/cubing-video-timer#run-locally">README</a> for setup.</p>
         <p id="mp4-unsupported-help" class="help" hidden>This browser does not support H.264 MP4 recording. Choose MOV or try another browser.</p>
                 <div class="export-actions"><button type="button" id="download-video">Download MOV</button><button type="button" id="cancel-export" hidden>Cancel export</button></div>
                 <p class="help">Uses your timing settings, including End hold for the final time. Maximum 10 minutes and 256 MB.</p>
