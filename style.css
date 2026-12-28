@@ -130,7 +130,7 @@ legend { padding: 0; margin-bottom: 12px; font-size: 13px; font-weight: 650; col
 }
 #shape-dimensions { margin-top: 14px; }
 .timer-shape > select { display: block; width: 100%; margin-top: 6px; }
-#shape-dimensions .dimension-mode, #shape-dimensions small, .text-appearance small { grid-column: 1 / -1; }
+#shape-dimensions .dimension-mode, #shape-dimensions .hint, .text-appearance .hint { grid-column: 1 / -1; }
 .dimension-mode, .check-row { display: flex; align-items: center; gap: 8px; }
 .slider-control { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .slider-control input[type="range"] { width: 100%; min-width: 0; margin: 0; accent-color: #4268bd; cursor: pointer; }
@@ -150,8 +150,11 @@ legend { padding: 0; margin-bottom: 12px; font-size: 13px; font-weight: 650; col
 .slider-value:invalid { border-color: #b44b35; }
 .settings-stack > .control > .slider-control { margin-top: 8px; }
 .settings-stack > .control > input[type="color"] { margin-left: 8px; }
-small, .help, #video-format-help { color: #6a7688; font-size: 12px; line-height: 1.5; }
-small { display: block; }
+.help { color: #6a7688; font-size: 12px; line-height: 1.5; }
+/* Hints explain a single control, so they sit closer to it than general help text. */
+.hint { margin: 0; }
+.check-row + .hint { margin: 6px 0 14px; }
+legend + .help { margin-top: 0; }
 #corner-radius-help { margin-top: 6px; }
 .spacing-inputs { display: grid; gap: 12px; }
 .spacing-inputs label { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 8px; }
@@ -198,8 +201,6 @@ small { display: block; }
 }
 
 .video-dimensions .dimension-mode { grid-column: 1 / -1; }
-.spacing-lock { margin-bottom: 6px; }
-.spacing-lock-help { margin-bottom: 14px; }
 
 #presets { width: min(1240px, calc(100% - 40px)); box-sizing: border-box; }
 .preset-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px; align-items: end; }
@@ -262,47 +263,45 @@ small { display: block; }
 
 /* Keep timing rows aligned rather than letting each column flow independently. */
 .timing-grid {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(140px, .65fr);
+    grid-template-columns: minmax(0, 1fr) max-content minmax(140px, .6fr);
     grid-template-areas: "start stop format" "end speed speed";
-    gap: 18px 28px;
+    gap: 18px 48px;
     align-items: start;
 }
 .timing-stack { display: contents; }
 .timing-start { grid-area: start; }
 .timing-end { grid-area: end; }
 .timing-stop { grid-area: stop; }
-.timing-speed { grid-area: speed; max-width: 480px; width: 100%; }
+.timing-speed { grid-area: speed; }
 .timing-format { grid-area: format; }
-.timing-delay { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; column-gap: 12px; }
-.timing-grid .timing-delay > label:first-child { margin: 0; }
-.timing-delay small { grid-column: 2; margin-top: 6px; }
+.timing-delay .hint { margin-top: 6px; }
 .timing-grid .slider-control input[type="number"] { width: 70px; flex: 0 0 70px; min-width: 0; padding: 5px; text-align: right; font-size: 12px; }
 .timing-delay .slider-unit { width: 44px; flex: 0 0 44px; }
 .stop-time-fields { display: grid; grid-template-columns: minmax(45px, 65px) auto minmax(45px, 65px) auto minmax(70px, 90px) auto; gap: 6px; align-items: center; justify-content: start; }
 .stop-time-fields input[type="number"] { width: 100%; min-width: 0; }
-.timing-grid .timing-start { padding-top: 26px; }
-.timing-grid .timing-end { padding-top: 26px; }
 @media (max-width: 1100px) {
     .timing-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "start stop" "end speed" "format format"; }
     .timing-format { max-width: 320px; width: 100%; }
 }
 @media (max-width: 700px) {
     .timing-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "start" "end" "stop" "speed" "format"; }
-    .timing-grid .timing-start, .timing-grid .timing-end { padding-top: 0; }
 }
 @media (max-width: 420px) {
-    .timing-delay { grid-template-columns: 75px minmax(0, 1fr); column-gap: 6px; }
     .timing-delay .slider-unit { width: auto; flex-basis: auto; }
     .timing-grid .slider-control input[type="number"] { width: 54px; flex-basis: 54px; }
 }
 .splits-card { grid-column: 1 / -1; }
-#split-rows { display: grid; gap: 10px; margin: 16px 0; max-width: 680px; }
+#split-rows { display: grid; gap: 10px; margin: 16px 0; }
 .split-editor-row { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: 12px; align-items: end; }
 .split-editor-row label { display: grid; gap: 5px; color: #526176; font-size: 12px; }
 .split-editor-row input { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px; border: 1px solid #ccd6e5; border-radius: 7px; font: inherit; font-size: 14px; }
 .split-editor-row input:invalid { border-color: #b44b35; }
 @media (max-width: 480px) { .split-editor-row { grid-template-columns: minmax(0, 1fr) 95px; } .split-editor-row button { grid-column: 1 / -1; justify-self: end; } }
-.split-text-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 16px 0; max-width: 780px; }
+.split-text-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 16px 0; border: 0; padding: 0; min-inline-size: 0; }
 .split-text-controls .control > label { display: block; margin-bottom: 7px; color: #526176; }
 .split-text-toggles { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 @media (max-width: 600px) { .split-text-controls { grid-template-columns: minmax(0, 1fr); } }
+.split-slider-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; margin: 12px 0 0; }
+.split-border { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 10px; margin-bottom: 16px; }
+.split-border .split-slider-row { flex: 1 1 320px; min-width: 0; margin: 0; }
+@media (min-width: 701px) { .split-spacing-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; } }

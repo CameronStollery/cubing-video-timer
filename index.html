@@ -69,7 +69,7 @@
         <p class="help">Presets include all timing, appearance and video settings. Load resets playback; Update replaces the selected preset with your current setup and name.</p>
         <div class="reset-settings-row">
             <button type="button" id="reset-all-settings">Reset all settings</button>
-            <small>Restore standard defaults. Your named presets are kept.</small>
+            <p class="help hint">Restore standard defaults. Your named presets are kept.</p>
         </div>
         <p id="preset-status" role="status"></p>
     </section>
@@ -87,7 +87,7 @@
                 <div class="control timing-delay timing-end">
                     <label for="end-hold">End hold:</label>
                     <span class="slider-control"><input type="range" id="end-hold" min="0" max="60" step="0.1" value="1"><input type="number" class="slider-value" id="end-hold-value" data-slider="end-hold" min="0" max="60" step="0.1" value="1" aria-label="End hold (seconds)"><span class="slider-unit">seconds</span></span>
-                    <small>How long the exported video stays on the final time.</small>
+                    <p class="help hint">How long the exported video stays on the final time.</p>
                 </div>
             </div>
             <div class="timing-stack">
@@ -223,9 +223,9 @@
         </div></div><fieldset class="control text-appearance">
             <legend>Size &amp; stroke</legend>
             <label class="reverse-option"><input type="checkbox" id="balance-digits"> Optically center digits</label>
-            <small>Centers each digit's visible shape in a fixed-width slot. Leave off to keep seven-segment digits aligned to their segments.</small>
+            <p class="help hint">Centers each digit's visible shape in a fixed-width slot. Leave off to keep seven-segment digits aligned to their segments.</p>
             <label class="reverse-option"><input type="checkbox" id="reverse-text"> Reverse / cut-out text</label>
-            <small>Cut the numbers out of the background. Text opacity controls cut-out strength; 100% makes clear holes. Use MOV to preserve the holes over another video.</small>
+            <p class="help hint">Cut the numbers out of the background. Text opacity controls cut-out strength; 100% makes clear holes. Use MOV to preserve the holes over another video.</p>
             <label for="text-opacity">Text opacity:</label>
             <span class="slider-control"><input type="range" id="text-opacity" min="0" max="100" value="100"><input type="number" class="slider-value" id="text-opacity-value" data-slider="text-opacity" value="100" min="0" max="100" step="1" aria-label="Text opacity (%)"><span class="slider-unit" aria-hidden="true">%</span></span>
             <label for="font-size">Font size:</label>
@@ -234,7 +234,7 @@
             <span class="slider-control"><input type="range" id="text-stroke-width" min="0" max="20" value="0" step="0.5"><input type="number" class="slider-value" id="text-stroke-width-value" data-slider="text-stroke-width" value="0" min="0" max="20" step="0.5" aria-label="Text stroke width (px)"><span class="slider-unit" aria-hidden="true">px</span></span>
             <label for="text-stroke-colour">Stroke colour:</label>
             <input type="color" id="text-stroke-colour" value="#ffffff">
-            <small>Set stroke to 0 to turn it off.</small>
+            <p class="help hint">Set stroke to 0 to turn it off.</p>
         </fieldset>
         </section>
         <section class="settings-card background-card" aria-labelledby="background-title">
@@ -254,12 +254,12 @@
                 <span class="slider-control"><input type="range" id="shape-width" value="400" min="1" max="4000"><input type="number" class="slider-value" id="shape-width-value" data-slider="shape-width" value="400" min="1" max="4000" aria-label="Shape width (px)"><span class="slider-unit" aria-hidden="true">px</span></span>
                 <label for="shape-height">Height (px):</label>
                 <span class="slider-control"><input type="range" id="shape-height" value="400" min="1" max="4000"><input type="number" class="slider-value" id="shape-height-value" data-slider="shape-height" value="400" min="1" max="4000" aria-label="Shape height (px)"><span class="slider-unit" aria-hidden="true">px</span></span>
-                <small>Equal dimensions make a circle. Turn off custom dimensions to auto-fit rectangles.</small>
+                <p class="help hint">Equal dimensions make a circle. Turn off custom dimensions to auto-fit rectangles.</p>
             </div>
         </fieldset><fieldset class="control background-spacing" id="background-spacing">
             <legend>Spacing</legend>
-            <label class="check-row spacing-lock"><input type="checkbox" id="lock-spacing-ratio"> Lock spacing proportions</label>
-            <small class="spacing-lock-help">Scales all four sides together. Zero sides stay zero until unlocked.</small>
+            <label class="check-row"><input type="checkbox" id="lock-spacing-ratio"> Lock spacing proportions</label>
+            <p class="help hint">Scales all four sides together. Zero sides stay zero until unlocked.</p>
             <div class="spacing-inputs">
                 <label for="padding-top">Top <span class="slider-control"><input type="range" id="padding-top" value="32" min="0" max="400"><input type="number" class="slider-value" id="padding-top-value" data-slider="padding-top" value="32" min="0" max="400" aria-label="Padding top (px)"><span class="slider-unit" aria-hidden="true">px</span></span></label>
                 <label for="padding-right">Right <span class="slider-control"><input type="range" id="padding-right" value="32" min="0" max="400"><input type="number" class="slider-value" id="padding-right-value" data-slider="padding-right" value="32" min="0" max="400" aria-label="Padding right (px)"><span class="slider-unit" aria-hidden="true">px</span></span></label>
@@ -267,18 +267,18 @@
                 <label for="padding-left">Left <span class="slider-control"><input type="range" id="padding-left" value="32" min="0" max="400"><input type="number" class="slider-value" id="padding-left-value" data-slider="padding-left" value="32" min="0" max="400" aria-label="Padding left (px)"><span class="slider-unit" aria-hidden="true">px</span></span></label>
             </div>
             <button type="button" id="center-time">Center time</button>
-            <small>Balances opposite sides while keeping the background size.</small>
+            <p class="help hint">Balances opposite sides while keeping the background size.</p>
         </fieldset></div>
                 <div class="settings-stack"><div class="control">
             <label for="bgcolour">Background colour:</label>
             <input type="color" id="bgcolour" name="bgcolour" value="#000000">
             <label for="background-opacity" class="opacity-label">Background opacity:</label>
             <span class="slider-control"><input type="range" id="background-opacity" min="0" max="100" value="100"><input type="number" class="slider-value" id="background-opacity-value" data-slider="background-opacity" value="100" min="0" max="100" step="1" aria-label="Background opacity (%)"><span class="slider-unit" aria-hidden="true">%</span></span>
-            <small>Fill only; border stays unchanged.</small>
+            <p class="help hint">Fill only; border stays unchanged.</p>
         </div><div class="control">
             <label for="corner-radius">Corner roundness:</label>
             <span class="slider-control"><input type="range" id="corner-radius" value="32" min="0" max="2000" aria-describedby="corner-radius-help"><input type="number" class="slider-value" id="corner-radius-value" data-slider="corner-radius" value="32" min="0" max="2000" aria-label="Corner radius (px)"><span class="slider-unit" aria-hidden="true">px</span></span>
-            <small id="corner-radius-help">0 gives square corners.</small>
+            <p id="corner-radius-help" class="help hint">0 gives square corners.</p>
         </div><fieldset class="control timer-border">
             <legend>Border</legend>
             <label for="border-style">Style:</label>
@@ -302,12 +302,12 @@
             <p class="help">Enter when each split starts, in elapsed timer seconds (not video seconds). Each split ends when the next starts; the last ends at the main stop time. Displayed times are durations of individual splits.</p>
             <div id="splits-editor" hidden>
                 <label class="check-row"><input type="checkbox" id="splits-live"> Live split times</label>
-                <p class="help">Each split counts from zero at its start time, then freezes when it ends. Future splits show a dash. Turn this off to reveal durations only after splits finish.</p>
+                <p class="help hint">Each split counts from zero at its start time, then freezes when it ends. Future splits show a dash. Turn this off to reveal durations only after splits finish.</p>
                 <label class="check-row"><input type="checkbox" id="splits-match-main"> Use same settings as main timer</label>
-                <p class="help">Keeps all appearance settings linked to the main timer. Turn off to restore your separate split styling. Names, timings and the name–time gap stay independent.</p>
+                <p class="help hint">Keeps all appearance settings linked to the main timer. Turn off to restore your separate split styling. Names, timings and the name–time gap stay independent.</p>
                 <div id="split-custom-style">
                 <label class="check-row"><input type="checkbox" id="splits-background" checked> Give splits their own background</label>
-                <p class="help">The panel uses your timer background colour. Adjust its text, border and spacing independently below.</p>
+                <p class="help hint">The panel uses your timer background colour. Adjust its text, border and spacing independently below.</p>
                 <fieldset class="split-text-controls">
                     <legend>Split text</legend>
                     <div class="control"><label for="split-font">Font:</label><select id="split-font">
@@ -402,13 +402,15 @@
             </select>
             <label for="split-border-colour">Colour:</label>
             <input type="color" id="split-border-colour" value="#ffffff">
-            <label for="split-border-width">Stroke width (px):</label>
-            <span class="slider-control"><input type="range" id="split-border-width" value="2" min="0" max="200"><input type="number" class="slider-value" id="split-border-width-value" data-slider="split-border-width" value="2" min="0" max="200" aria-label="Split border width (px)"><span class="slider-unit" aria-hidden="true">px</span></span>
+            <div class="split-slider-row">
+                <label for="split-border-width">Stroke width (px):</label>
+                <span class="slider-control"><input type="range" id="split-border-width" value="2" min="0" max="200"><input type="number" class="slider-value" id="split-border-width-value" data-slider="split-border-width" value="2" min="0" max="200" aria-label="Split border width (px)"><span class="slider-unit" aria-hidden="true">px</span></span>
+            </div>
         </fieldset>
                 <fieldset class="control">
                     <legend>Split background spacing</legend>
                     <p class="help">Set padding around the splits independently of the main timer.</p>
-                    <div class="spacing-inputs">
+                    <div class="spacing-inputs split-spacing-inputs">
                         <label for="split-padding-top">Top <span class="slider-control"><input type="range" id="split-padding-top" min="0" max="400" step="1" value="10"><input type="number" class="slider-value" id="split-padding-top-value" data-slider="split-padding-top" min="0" max="400" step="1" value="10" aria-label="Split background padding top (px)"><span class="slider-unit">px</span></span></label>
                         <label for="split-padding-right">Right <span class="slider-control"><input type="range" id="split-padding-right" min="0" max="400" step="1" value="16"><input type="number" class="slider-value" id="split-padding-right-value" data-slider="split-padding-right" min="0" max="400" step="1" value="16" aria-label="Split background padding right (px)"><span class="slider-unit">px</span></span></label>
                         <label for="split-padding-bottom">Bottom <span class="slider-control"><input type="range" id="split-padding-bottom" min="0" max="400" step="1" value="10"><input type="number" class="slider-value" id="split-padding-bottom-value" data-slider="split-padding-bottom" min="0" max="400" step="1" value="10" aria-label="Split background padding bottom (px)"><span class="slider-unit">px</span></span></label>
@@ -416,7 +418,7 @@
                     </div>
                 </fieldset>
                 </div>
-                    <div class="control"><label for="split-column-gap">Name–time gap:</label><span class="slider-control"><input type="range" id="split-column-gap" min="0" max="2000" step="1" value="24"><input type="number" class="slider-value" id="split-column-gap-value" data-slider="split-column-gap" min="0" max="2000" step="1" value="24" aria-label="Split name to time gap (px)"><span class="slider-unit">px</span></span></div>
+                    <div class="control split-slider-row"><label for="split-column-gap">Name–time gap:</label><span class="slider-control"><input type="range" id="split-column-gap" min="0" max="2000" step="1" value="24"><input type="number" class="slider-value" id="split-column-gap-value" data-slider="split-column-gap" min="0" max="2000" step="1" value="24" aria-label="Split name to time gap (px)"><span class="slider-unit">px</span></span></div>
                 <div id="split-rows"></div>
                 <button type="button" id="add-split">Add split</button>
                 <p id="splits-notice" class="help" role="status"></p>
@@ -464,7 +466,7 @@
                 <option value="mov" selected>MOV — ProRes 4444 (transparent background)</option>
                 <option value="mp4">MP4 — browser recording</option>
             </select>
-        </div><p id="video-format-help">MOV exports ProRes 4444 with a transparent background. Requires python3 server.py and FFmpeg; see <a href="https://github.com/CameronStollery/cubing-video-timer#run-locally">README</a> for setup.</p>
+        </div><p id="video-format-help" class="help">MOV exports ProRes 4444 with a transparent background. Requires python3 server.py and FFmpeg; see <a href="https://github.com/CameronStollery/cubing-video-timer#run-locally">README</a> for setup.</p>
                 <div class="export-actions"><button type="button" id="download-video">Download MOV</button><button type="button" id="cancel-export" hidden>Cancel export</button></div>
                 <p class="help">Uses your timing settings, including End hold for the final time. Maximum 10 minutes and 256 MB.</p>
 <progress id="export-progress" value="0" max="1" hidden aria-label="Video export progress"></progress><p id="export-status" role="status"></p><a id="export-download" hidden>Save timer.mov</a>
