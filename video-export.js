@@ -120,10 +120,41 @@ const TimerVideo = (() => {
             ...settings,
             splitText: { ...settings.splitText, size: settings.size, font: settings.font,
                 colour: settings.colour, opacity: settings.textOpacity ?? 1 },
-            splitPadding: settings.padding,
+            splitPadding: { top: settings.padding.y, right: settings.padding.x, bottom: settings.padding.y, left: settings.padding.x },
             splitBorder: { style: settings.borderStyle, width: settings.borderWidth, colour: settings.borderColour },
             splitsBackground: settings.includeShape,
             splitBackground: { fill: settings.background, radius: settings.radius }
+        };
+    }
+
+    // The smallest oval around a rectangle keeps its proportions and is √2 times its size.
+    function fittedSize(width, height, border, oval) {
+        const scale = oval ? Math.SQRT2 : 1;
+        return { width: width * scale + border * 2, height: height * scale + border * 2 };
+    }
+
+    // Both the on-page timer and every drawn frame use this layout. Offsets are from the centre.
+    function timerLayout(ctx, textValue, settings) {
+        ctx.font = settings.font;
+        const digitWidth = ctx.measureText('0').width;
+        const advance = char => /[0-9]/.test(char) ? digitWidth : ctx.measureText(char).width;
+        const measureTime = value => [...value].reduce((sum, char) => sum + advance(char), 0);
+        const textWidth = measureTime(textValue);
+        // Reserve room for the digits the stop time adds, so the layout is the same in every frame.
+        const contentWidth = Math.max(textWidth, measureTime(settings.endText ?? ''));
+        // Fit the visible digits. Line height includes blank space that varies between fonts.
+        const { actualBoundingBoxAscent: ascent, actualBoundingBoxDescent: descent } = ctx.measureText('0123456789');
+        const contentHeight = ascent + descent;
+        const border = settings.borderStyle === 'none' ? 0 : settings.borderWidth;
+        const size = settings.custom
+            ? { width: settings.shapeWidth, height: settings.shapeHeight }
+            : fittedSize(contentWidth + settings.padding.x * 2, contentHeight + settings.padding.y * 2, border, settings.oval);
+        const offset = settings.custom && settings.offset || { x: 0, y: 0 };
+        return {
+            ...size, border, offset, digitWidth, advance, contentWidth, contentHeight,
+            // Extra digits appear on the left, so right-align to keep the decimal point still.
+            textLeft: offset.x + contentWidth / 2 - textWidth,
+            baseline: offset.y + (ascent - descent) / 2
         };
     }
 
@@ -131,18 +162,8 @@ const TimerVideo = (() => {
         settings = linkedSplitSettings(settings);
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.font = settings.font;
-        const digitWidth = ctx.measureText('0').width;
-        const advance = char => /[0-9]/.test(char) ? digitWidth : ctx.measureText(char).width;
-        const textWidth = [...textValue].reduce((sum, char) => sum + advance(char), 0);
-        const metrics = ctx.measureText('0123456789:.');
-        const ascent = metrics.fontBoundingBoxAscent ?? metrics.actualBoundingBoxAscent;
-        const descent = metrics.fontBoundingBoxDescent ?? metrics.actualBoundingBoxDescent;
-        const lineHeight = settings.lineHeight || ascent + descent;
-        const p = settings.padding;
-        const border = settings.borderStyle === 'none' ? 0 : settings.borderWidth;
-        const width = settings.custom ? settings.shapeWidth : textWidth + p.left + p.right + border * 2;
-        const height = settings.custom ? settings.shapeHeight : lineHeight + p.top + p.bottom + border * 2;
+        const layout = timerLayout(ctx, textValue, settings);
+        const { width, height, border, offset, digitWidth, advance } = layout;
         const showMain = settings.exportVisual !== 'splits';
         const splits = settings.exportVisual === 'main' ? [] : (settings.splits || []);
         const splitSize = settings.splitText?.size ?? Math.max(14, Math.min(32, settings.size * .2));
@@ -154,7 +175,7 @@ const TimerVideo = (() => {
         const splitPadding = settings.splitPadding ?? { top: 10, right: 16, bottom: 10, left: 16 };
         const splitContentHeight = splitRowHeight * splits.length;
         const splitCustom = settings.splitsMatchMain && settings.custom;
-        const splitHeight = splits.length ? (splitCustom ? settings.shapeHeight : splitContentHeight + splitPadding.top + splitPadding.bottom + splitBorder * 2) : 0;
+        const splitOval = settings.splitsMatchMain && settings.oval;
         const splitFont = settings.splitText?.font || `500 ${splitSize}px Arial, sans-serif`;
         const columnGap = settings.splitText?.columnGap ?? 24;
         ctx.font = splitFont;
@@ -165,7 +186,10 @@ const TimerVideo = (() => {
         const timeWidth = Math.max(ctx.measureText('—').width, ...finalLabels.map(label =>
             [...label].reduce((sum, char) => sum + (/\d/.test(char) ? widestDigit : ctx.measureText(char).width), 0)));
         const columnsWidth = nameWidth + columnGap + timeWidth;
-        const splitWidth = splitCustom ? settings.shapeWidth : columnsWidth + splitPadding.left + splitPadding.right + splitBorder * 2;
+        const splitPanel = splitCustom ? { width, height }
+            : fittedSize(columnsWidth + splitPadding.left + splitPadding.right, splitContentHeight + splitPadding.top + splitPadding.bottom, splitBorder, splitOval);
+        const splitWidth = splitPanel.width;
+        const splitHeight = splits.length ? splitPanel.height : 0;
         ctx.font = settings.font;
         const left = (canvas.width - width) / 2;
         const top = (canvas.height - height - splitGap - splitHeight) / 2;
@@ -203,9 +227,8 @@ const TimerVideo = (() => {
                 ctx.setLineDash([]);
             }
         }
-        const textLeft = left + (width - textWidth + p.left - p.right) / 2;
-        const baseline = top + (height - lineHeight + p.top - p.bottom) / 2 + (lineHeight - ascent - descent) / 2 + ascent;
-        let x = textLeft;
+        const baseline = top + height / 2 + layout.baseline;
+        let x = left + width / 2 + layout.textLeft;
         const opacity = settings.textOpacity ?? 1;
         let textContext = ctx;
         let layer;
@@ -257,7 +280,7 @@ const TimerVideo = (() => {
                     ctx.beginPath();
                     const w = Math.max(0, splitWidth - inset * 2);
                     const h = Math.max(0, splitHeight - inset * 2);
-                    if (settings.splitsMatchMain && settings.oval) {
+                    if (splitOval) {
                         ctx.ellipse(panelLeft + splitWidth / 2, panelTop + splitHeight / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
                     } else {
                         ctx.roundRect(panelLeft + inset, panelTop + inset, w, h,
@@ -268,7 +291,7 @@ const TimerVideo = (() => {
                 ctx.fillStyle = splitBackground.fill;
                 ctx.fill();
                 drawBorder(panelPath, splitWidth, splitHeight,
-                    settings.splitsMatchMain && settings.oval ? Infinity : splitBackground.radius, splitBorderSettings);
+                    splitOval ? Infinity : splitBackground.radius, splitBorderSettings);
             }
             // Composite fill and stroke together, matching the main timer's opacity/cut-out behavior.
             const splitCtx = settings.splitsMatchMain && layer ? textContext : ctx;
@@ -280,8 +303,11 @@ const TimerVideo = (() => {
             splitCtx.lineWidth = settings.stroke || 1;
             splitCtx.lineJoin = 'round';
             const labels = splitTimeLabels(splits, settings.elapsed ?? 0, settings.splitsLive, settings.stopTime);
-            const columnsLeft = panelLeft + (splitWidth - columnsWidth + splitPadding.left - splitPadding.right) / 2;
-            const rowsTop = panelTop + (splitHeight - splitContentHeight + splitPadding.top - splitPadding.bottom) / 2;
+            // A panel sized like the main timer also moves its text by the same offset.
+            const shift = splitCustom ? offset
+                : { x: (splitPadding.left - splitPadding.right) / 2, y: (splitPadding.top - splitPadding.bottom) / 2 };
+            const columnsLeft = panelLeft + (splitWidth - columnsWidth) / 2 + shift.x;
+            const rowsTop = panelTop + (splitHeight - splitContentHeight) / 2 + shift.y;
             function drawSplitText(value, x, y, align) {
                 if (settings.splitsMatchMain && align === 'right') {
                     const labelWidth = [...value].reduce((sum, char) => sum + advance(char), 0);
@@ -311,8 +337,8 @@ const TimerVideo = (() => {
         }
         const inkMargin = settings.size * 0.3 + settings.stroke;
         const bounds = {
-            width: Math.max(settings.includeShape ? width : 0, textWidth + Math.abs(p.left - p.right) + inkMargin * 2),
-            height: Math.max(settings.includeShape ? height : 0, lineHeight + Math.abs(p.top - p.bottom) + inkMargin * 2)
+            width: Math.max(settings.includeShape ? width : 0, layout.contentWidth + Math.abs(offset.x) * 2 + inkMargin * 2),
+            height: Math.max(settings.includeShape ? height : 0, layout.contentHeight + Math.abs(offset.y) * 2 + inkMargin * 2)
         };
         if (splits.length) {
             bounds.width = Math.max(bounds.width, splitWidth);
@@ -412,7 +438,7 @@ const TimerVideo = (() => {
         }
     }
 
-    return { linkedSplitSettings, splitTimeLabels, exportTiming, convertMov, makeMov, formatTime, frameTime, drawFrame, frameRate, mp4MimeType, recordMp4, lockedFrameSize, digitOffset, alignedDigitOffset };
+    return { linkedSplitSettings, splitTimeLabels, exportTiming, convertMov, makeMov, formatTime, frameTime, timerLayout, drawFrame, frameRate, mp4MimeType, recordMp4, lockedFrameSize, digitOffset, alignedDigitOffset };
 })();
 
 if (typeof module !== 'undefined') module.exports = TimerVideo;
@@ -462,17 +488,15 @@ if (typeof document !== 'undefined') {
         });
     }
     const stopTime = () => (number('stopTimerHours') * 3600 + number('stopTimerMinutes') * 60 + number('stopTimerSeconds')) * 1000;
+    const endText = () => TimerVideo.formatTime(stopTime(), document.getElementById('timeformat').selectedIndex);
     function snapshot(forExport = false) {
         const timer = document.getElementById('timer');
         const style = getComputedStyle(timer);
-        // Layout dimensions exclude the sticky preview’s visual scale.
-        const rect = { width: timer.offsetWidth, height: timer.offsetHeight };
         const oval = document.getElementById('background-shape').value === 'oval';
         return TimerVideo.linkedSplitSettings({
             exportVisual: forExport ? document.getElementById('export-visual').value : 'combined',
             font: `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`,
             size: parseFloat(style.fontSize), colour: style.color,
-            lineHeight: timer.querySelector('#sec2').offsetHeight,
             stroke: number('text-stroke-width'), strokeColour: document.getElementById('text-stroke-colour').value,
             textOpacity: number('text-opacity') / 100,
             reverse: reverseInput.checked,
@@ -489,17 +513,26 @@ if (typeof document !== 'undefined') {
             },
             splitsLive: document.getElementById('splits-live').checked,
             elapsed: Number(timer.dataset.elapsed) || 0,
-            stopTime: stopTime(),
+            stopTime: stopTime(), endText: endText(),
             balanceDigits: document.getElementById('balance-digits').checked,
             includeShape: reverseInput.checked || document.getElementById('include-shape').checked,
             background: style.backgroundColor, oval,
-            custom: oval || document.getElementById('custom-dimensions').checked,
-            shapeWidth: rect.width, shapeHeight: rect.height,
+            custom: !document.getElementById('fit-final-time').checked,
+            shapeWidth: number('shape-width'), shapeHeight: number('shape-height'),
+            padding: { x: number('padding-horizontal'), y: number('padding-vertical') },
+            offset: { x: number('offset-x'), y: number('offset-y') },
             radius: number('corner-radius'), borderWidth: number('border-width'),
             borderStyle: document.getElementById('border-style').value,
-            borderColour: document.getElementById('border-colour').value,
-            padding: Object.fromEntries(['top', 'right', 'bottom', 'left'].map(side => [side, oval ? 0 : number(`padding-${side}`)]))
+            borderColour: document.getElementById('border-colour').value
         });
+    }
+    // Rounding keeps values identical when read back. Skip unchanged ones, because every change to
+    // the timer schedules another preview.
+    const px = value => `${Math.round(value * 10) / 10}px`;
+    function setStyle(element, styles) {
+        for (const [name, value] of Object.entries(styles)) {
+            if (element.style[name] !== value) element.style[name] = value;
+        }
     }
     function updatePreview() {
         preview.width = number('video-width');
@@ -512,12 +545,18 @@ if (typeof document !== 'undefined') {
         measure.font = settings.font;
         const cellWidth = measure.measureText('0').width;
         const spans = [...document.querySelectorAll('#timer > span')];
-        const currentText = spans.filter(span => span.style.display !== 'none').map(span => span.textContent).join('');
-        const shift = '0px';
-        for (const span of spans) {
-            if (span.style.position !== 'relative') span.style.position = 'relative';
-            if (span.style.left !== shift) span.style.left = shift;
-        }
+        const currentText = spans.filter(span => span.style.display !== 'none' && span.style.visibility !== 'hidden').map(span => span.textContent).join('');
+        // Size the on-page timer like the drawn one. CSS centres its line box, so nudge the digits
+        // from there to where the layout puts them.
+        const layout = TimerVideo.timerLayout(measure, currentText, settings);
+        const { fontBoundingBoxAscent, fontBoundingBoxDescent } = measure.measureText('0');
+        const nudge = layout.baseline - (fontBoundingBoxAscent - fontBoundingBoxDescent) / 2;
+        setStyle(document.getElementById('timer'), {
+            width: px(layout.width), height: px(layout.height),
+            // A border thicker than the background would otherwise enlarge it.
+            borderWidth: px(Math.min(settings.borderWidth, layout.width / 2, layout.height / 2))
+        });
+        for (const span of spans) setStyle(span, { position: 'relative', left: px(layout.offset.x), top: px(nudge) });
         for (const digit of document.querySelectorAll('#timer > .digit')) {
             const offset = settings.balanceDigits ? TimerVideo.alignedDigitOffset(measure, digit.textContent, cellWidth) : 0;
             const indent = `${offset}px`;
@@ -525,24 +564,23 @@ if (typeof document !== 'undefined') {
             if (digit.style.textIndent !== indent) digit.style.textIndent = indent;
             if (digit.style.textAlign !== align) digit.style.textAlign = align;
         }
-        const endText = TimerVideo.formatTime(Math.max(0, stopTime()), document.getElementById('timeformat').selectedIndex);
         const bounds = TimerVideo.drawFrame(preview, currentText, settings);
         const exportSettings = { ...settings, exportVisual: document.getElementById('export-visual').value };
-        const endBounds = TimerVideo.drawFrame(preview, endText, exportSettings);
         const exportBounds = TimerVideo.drawFrame(preview, currentText, exportSettings);
         const reversePreview = document.getElementById('reverse-preview');
         const canvasPreview = settings.reverse || settings.splits.length > 0;
         document.getElementById('timer-stage').classList.toggle('reverse-active', canvasPreview);
         reversePreview.hidden = !canvasPreview;
         if (canvasPreview) {
-            reversePreview.width = Math.max(1, Math.ceil(settings.splits.length ? bounds.width : settings.shapeWidth));
-            reversePreview.height = Math.max(1, Math.ceil(settings.splits.length ? bounds.height : settings.shapeHeight));
-            TimerVideo.drawFrame(reversePreview, currentText, settings.splits.length ? settings : { ...settings, custom: true, includeShape: true });
+            const { width, height } = settings.splits.length ? bounds : layout;
+            reversePreview.width = Math.max(1, Math.ceil(width));
+            reversePreview.height = Math.max(1, Math.ceil(height));
+            TimerVideo.drawFrame(reversePreview, currentText, settings.splits.length ? settings : { ...settings, includeShape: true });
             reversePreview.setAttribute('aria-label', `Timer ${currentText}${settings.reverse ? ", cut-out text" : ""}${settings.splits.length ? ", with splits" : ""}`);
         }
         document.getElementById('frame-warning').textContent = exportSettings.exportVisual === 'splits' && !settings.splits.length
             ? 'Enable named splits and add at least one split to export splits only.'
-            : Math.max(exportBounds.width, endBounds.width) > preview.width || Math.max(exportBounds.height, endBounds.height) > preview.height
+            : exportBounds.width > preview.width || exportBounds.height > preview.height
             ? 'The timer may be cropped by the video frame. Increase the video dimensions or choose Fit frame to timer.' : '';
     }
     let previewPending = false;
@@ -560,7 +598,7 @@ if (typeof document !== 'undefined') {
     document.fonts.addEventListener('loadingdone', schedulePreview);
     window.addEventListener('resize', schedulePreview);
     document.getElementById('fit-video').addEventListener('click', () => {
-        const bounds = TimerVideo.drawFrame(preview, TimerVideo.formatTime(Math.max(0, stopTime()), document.getElementById('timeformat').selectedIndex), snapshot(true));
+        const bounds = TimerVideo.drawFrame(preview, endText(), snapshot(true));
         const size = videoRatioLock.checked
             ? TimerVideo.lockedFrameSize(Math.max(bounds.width + 16, (bounds.height + 16) * videoRatio), videoRatio)
             : { width: Math.min(4096, Math.max(64, Math.ceil(bounds.width + 16))), height: Math.min(4096, Math.max(64, Math.ceil(bounds.height + 16))) };
@@ -569,6 +607,26 @@ if (typeof document !== 'undefined') {
         updatePreview();
     });
     schedulePreview();
+    // Older settings measured spacing from the line height. Convert it to visible digits once the
+    // font has loaded, keeping the background size and the position of the text.
+    let lineHeightSpacing = window.TimerSettings?.state.lineHeightSpacing === true;
+    window.TimerSettings?.registerState('lineHeightSpacing', () => lineHeightSpacing);
+    if (lineHeightSpacing) {
+        const { font } = snapshot();
+        document.fonts.load(font, '0123456789').catch(() => {}).then(() => {
+            const ctx = preview.getContext('2d');
+            ctx.font = font;
+            const metrics = ctx.measureText('0123456789');
+            const { actualBoundingBoxAscent: ascent, actualBoundingBoxDescent: descent } = metrics;
+            const fit = document.getElementById('fit-final-time').checked;
+            const input = document.getElementById(fit ? 'padding-vertical' : 'offset-y');
+            input.value = Number(input.value) + (fit
+                ? (document.getElementById('sec2').offsetHeight - ascent - descent) / 2
+                : (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent - ascent + descent) / 2);
+            lineHeightSpacing = false;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+    }
     let cancelled = false;
     let conversionController;
     let downloadURL;

@@ -93,7 +93,7 @@ test('MOV sample offsets, dimensions, timing and RGBA sample description', async
 test('preview/export renderer centers shapes, uses borders and supports text-only output', () => {
     const calls = [];
     const ctx = {
-        measureText: () => ({ width: 10, fontBoundingBoxAscent: 15, fontBoundingBoxDescent: 5 }),
+        measureText: () => ({ width: 10, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 5 }),
         clearRect() {}, beginPath() {}, setLineDash() {}, fillText() {}, strokeText() {},
         ellipse: (...args) => calls.push(['ellipse', ...args]),
         roundRect: (...args) => calls.push(['rect', ...args]),
@@ -101,8 +101,8 @@ test('preview/export renderer centers shapes, uses borders and supports text-onl
     };
     const canvas = { width: 640, height: 480, getContext: () => ctx };
     const settings = {
-        font: '20px sans-serif', size: 20, lineHeight: 24,
-        padding: { top: 0, right: 0, bottom: 0, left: 0 },
+        font: '20px sans-serif', size: 20,
+        padding: { x: 0, y: 0 },
         includeShape: true, custom: true, oval: true, shapeWidth: 200, shapeHeight: 100,
         radius: 12, borderWidth: 4, borderStyle: 'solid', borderColour: '#fff', background: '#000',
         colour: '#f00', stroke: 0, strokeColour: '#fff'
@@ -118,6 +118,66 @@ test('preview/export renderer centers shapes, uses borders and supports text-onl
     assert.deepEqual(calls, []);
     const bounds = drawFrame(canvas, '0.00', { ...settings, shapeWidth: 1000 });
     assert.ok(bounds.width > canvas.width, 'oversize shapes are reported for cropping warnings');
+});
+
+test('stop time reserves room so the background and decimal point stay still as digits appear', () => {
+    let rects = [], glyphs = [];
+    const ctx = {
+        measureText: char => ({ width: /[.:]/.test(char) ? 4 : 10, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 5 }),
+        clearRect() {}, beginPath() {}, setLineDash() {}, strokeText() {}, fill() {}, stroke() {},
+        fillText: (char, x) => glyphs.push([char, x]),
+        roundRect: (...args) => rects.push(args)
+    };
+    const canvas = { width: 640, height: 480, getContext: () => ctx };
+    const settings = {
+        font: '20px sans-serif', size: 20,
+        padding: { x: 20, y: 5 }, includeShape: true,
+        radius: 0, borderWidth: 0, borderStyle: 'none', background: '#000', colour: '#f00', stroke: 0
+    };
+    const draw = (text, extra) => {
+        rects = []; glyphs = [];
+        const bounds = drawFrame(canvas, text, { ...settings, ...extra });
+        return { bounds, rect: rects[0], glyphs, decimal: glyphs.find(([char]) => char === '.')[1] };
+    };
+    for (const size of [{}, { custom: true, shapeWidth: 300, shapeHeight: 100 }]) {
+        const frames = ['0.00', '9.99', '10.00', '59.99', '1:00.00'].map(text => draw(text, { ...size, endText: '1:00.00' }));
+        for (const frame of frames) {
+            assert.equal(frame.decimal, frames[0].decimal);
+            assert.deepEqual(frame.rect, frames[0].rect);
+            assert.deepEqual(frame.bounds, frames[0].bounds);
+        }
+    }
+    // One extra digit widens the background by one digit, all of it to the left of the text.
+    const short = draw('0.00', { endText: '6.25' });
+    const long = draw('0.00', { endText: '36.00' });
+    assert.equal(long.rect[2] - short.rect[2], 10);
+    assert.equal(short.glyphs[0][1] - short.rect[0], settings.padding.x);
+    assert.equal(long.glyphs[0][1] - long.rect[0], settings.padding.x + 10);
+});
+
+test('fitted backgrounds pad the visible digits, and ovals enclose the padded time', () => {
+    const { timerLayout } = require('./video-export.js');
+    const ctx = { measureText: () => ({ width: 10, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 5 }) };
+    const settings = { font: '20px Arial', endText: '10', padding: { x: 30, y: 7 }, borderStyle: 'solid', borderWidth: 4,
+        custom: false, offset: { x: 50, y: 50 } };
+    const rectangle = timerLayout(ctx, '5', settings);
+    assert.deepEqual([rectangle.width, rectangle.height], [20 + 60 + 8, 20 + 14 + 8]);
+    assert.equal(rectangle.baseline, 5, 'visible digits are vertically centred');
+    assert.equal(rectangle.textLeft, 0, 'offsets do not apply to a fitted background');
+    const oval = timerLayout(ctx, '5', { ...settings, oval: true });
+    const corner = (40 / (oval.width / 2 - 4)) ** 2 + (17 / (oval.height / 2 - 4)) ** 2;
+    assert.ok(Math.abs(corner - 1) < 1e-9, 'padded corners touch the inside of the curve');
+});
+
+test('custom dimensions are exact, and offsets only move the text', () => {
+    const { timerLayout } = require('./video-export.js');
+    const ctx = { measureText: () => ({ width: 10, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 5 }) };
+    const settings = { font: '20px Arial', endText: '10', padding: { x: 400, y: 400 }, borderStyle: 'none',
+        custom: true, shapeWidth: 50, shapeHeight: 30 };
+    const centred = timerLayout(ctx, '10', { ...settings, offset: { x: 0, y: 0 } });
+    const moved = timerLayout(ctx, '10', { ...settings, offset: { x: 200, y: -60 } });
+    for (const layout of [centred, moved]) assert.deepEqual([layout.width, layout.height], [50, 30]);
+    assert.deepEqual([moved.textLeft - centred.textLeft, moved.baseline - centred.baseline], [200, -60]);
 });
 
 test('common FPS values include exact fractional MOV time bases', async () => {
@@ -236,14 +296,14 @@ test('end hold controls export length independently of timer speed', () => {
 test('splits reveal at elapsed milestones and reserve stable space below the main timer', () => {
     const calls = [];
     const ctx = {
-        measureText: () => ({ width: 10, fontBoundingBoxAscent: 15, fontBoundingBoxDescent: 5 }),
+        measureText: () => ({ width: 10, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 5 }),
         clearRect() {}, beginPath() {}, setLineDash() {}, strokeText() {}, save() {}, restore() {},
         roundRect: (...args) => calls.push(['rect', ...args]),
         fill() {}, fillText: (...args) => calls.push(['text', ...args])
     };
     const canvas = { width: 640, height: 480, getContext: () => ctx };
     const settings = {
-        font: '20px sans-serif', size: 20, lineHeight: 24, padding: { top: 0, right: 0, bottom: 0, left: 0 },
+        font: '20px sans-serif', size: 20, padding: { x: 0, y: 0 },
         includeShape: true, custom: true, shapeWidth: 200, shapeHeight: 100, radius: 12,
         borderStyle: 'none', background: '#000', colour: '#f00', stroke: 0,
         splits: [{ name: 'Cross', time: 0 }, { name: 'F2L', time: 1500 }], stopTime: 5500, splitsBackground: true
@@ -354,13 +414,13 @@ test('linked split styling follows main timer changes without overwriting separa
     const { linkedSplitSettings } = require('./video-export.js');
     const original = {
         splitsMatchMain: true, size: 112, font: 'italic 700 112px Georgia', colour: '#ff0000',
-        textOpacity: .4, padding: { top: 2, right: 4, bottom: 6, left: 8 }, includeShape: false,
+        textOpacity: .4, padding: { x: 8, y: 6 }, includeShape: false,
         splitText: { size: 22, font: '22px Arial', colour: '#ffffff', opacity: 1, columnGap: 55 },
         splitPadding: { top: 10, right: 16, bottom: 10, left: 16 }, splitsBackground: true
     };
     const linked = linkedSplitSettings(original);
     assert.deepEqual(linked.splitText, { size: 112, font: original.font, colour: '#ff0000', opacity: .4, columnGap: 55 });
-    assert.deepEqual(linked.splitPadding, original.padding);
+    assert.deepEqual(linked.splitPadding, { top: 6, right: 8, bottom: 6, left: 8 });
     assert.equal(linked.splitsBackground, false);
     assert.equal(linkedSplitSettings({ ...original, size: 200 }).splitText.size, 200);
     const unlinked = linkedSplitSettings({ ...original, splitsMatchMain: false });
@@ -372,7 +432,7 @@ test('linked split styling follows main timer changes without overwriting separa
 test('linked splits render main font, stroke, custom shape and background visibility', () => {
     const shapes = [], texts = [], strokes = [];
     const ctx = {
-        measureText: () => ({ width: 10, fontBoundingBoxAscent: 15, fontBoundingBoxDescent: 5 }),
+        measureText: () => ({ width: 10, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 5 }),
         clearRect() {}, beginPath() {}, setLineDash() {}, save() {}, restore() {}, fill() {}, stroke() {},
         roundRect: (...args) => shapes.push(['rect', ...args]),
         ellipse: (...args) => shapes.push(['oval', ...args]),
@@ -381,9 +441,9 @@ test('linked splits render main font, stroke, custom shape and background visibi
     };
     const canvas = { width: 1000, height: 1000, getContext: () => ctx };
     const settings = {
-        font: 'italic 700 40px Georgia', size: 40, lineHeight: 48,
+        font: 'italic 700 40px Georgia', size: 40,
         colour: '#ff0000', stroke: 2, strokeColour: '#00ff00', textOpacity: 1,
-        padding: { top: 10, right: 20, bottom: 30, left: 40 },
+        padding: { x: 40, y: 30 },
         custom: true, shapeWidth: 300, shapeHeight: 200, includeShape: true,
         borderStyle: 'solid', borderWidth: 4, borderColour: '#ffffff', radius: 32, background: '#000000',
         splits: [{ name: 'Cross', time: 0 }], stopTime: 5000, elapsed: 5000,
@@ -408,7 +468,7 @@ test('linked split opacity and cut-out composite stroked text once per panel', (
         const stack = [];
         return {
             globalAlpha: 1, globalCompositeOperation: 'source-over',
-            measureText: () => ({ width: 10, fontBoundingBoxAscent: 15, fontBoundingBoxDescent: 5 }),
+            measureText: () => ({ width: 10, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 5 }),
             clearRect() {}, beginPath() {}, roundRect() {}, fill() {}, strokeText() {},
             save() { stack.push({ globalAlpha: this.globalAlpha, globalCompositeOperation: this.globalCompositeOperation }); },
             restore() { Object.assign(this, stack.pop()); },
@@ -425,7 +485,7 @@ test('linked split opacity and cut-out composite stroked text once per panel', (
         const ctx = context();
         const canvas = { width: 640, height: 480, getContext: () => ctx };
         const settings = {
-            font: '20px Arial', size: 20, lineHeight: 24, padding: { top: 0, right: 0, bottom: 0, left: 0 },
+            font: '20px Arial', size: 20, padding: { x: 0, y: 0 },
             includeShape: true, custom: false, radius: 10, borderStyle: 'none', background: '#000000',
             colour: '#ffffff', stroke: 2, strokeColour: '#ff0000', textOpacity: .4,
             splitsMatchMain: true, splits: [{ name: 'Cross', time: 0 }], stopTime: 5000, elapsed: 5000
@@ -449,14 +509,14 @@ test('linked split opacity and cut-out composite stroked text once per panel', (
 test('split borders are independent unless main styling is linked', () => {
     const strokes = [];
     const ctx = {
-        measureText: () => ({ width: 10, fontBoundingBoxAscent: 15, fontBoundingBoxDescent: 5 }),
+        measureText: () => ({ width: 10, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 5 }),
         clearRect() {}, beginPath() {}, roundRect() {}, save() {}, restore() {}, fill() {}, fillText() {},
         setLineDash(dash) { this.dash = dash; },
         stroke() { strokes.push({ colour: this.strokeStyle, width: this.lineWidth, dash: this.dash }); }
     };
     const canvas = { width: 640, height: 480, getContext: () => ctx };
     const settings = {
-        font: '20px Arial', size: 20, lineHeight: 24, padding: { top: 0, right: 0, bottom: 0, left: 0 },
+        font: '20px Arial', size: 20, padding: { x: 0, y: 0 },
         includeShape: true, custom: true, shapeWidth: 200, shapeHeight: 100, radius: 10,
         borderStyle: 'solid', borderWidth: 2, borderColour: '#ff0000', background: '#000000', colour: '#ffffff', stroke: 0,
         splits: [{ name: 'Cross', time: 0 }], stopTime: 5000, splitsBackground: true,
@@ -483,14 +543,14 @@ test('split background colour and corner rounding are independent unless main st
     const panels = [];
     let radius;
     const ctx = {
-        measureText: () => ({ width: 10, fontBoundingBoxAscent: 15, fontBoundingBoxDescent: 5 }),
+        measureText: () => ({ width: 10, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 5 }),
         clearRect() {}, beginPath() {}, save() {}, restore() {}, fillText() {},
         roundRect: (...args) => { radius = args[4]; },
         fill() { panels.push({ fill: this.fillStyle, radius }); }
     };
     const canvas = { width: 640, height: 480, getContext: () => ctx };
     const settings = {
-        font: '20px Arial', size: 20, lineHeight: 24, padding: { top: 0, right: 0, bottom: 0, left: 0 },
+        font: '20px Arial', size: 20, padding: { x: 0, y: 0 },
         includeShape: true, custom: true, shapeWidth: 200, shapeHeight: 100, radius: 10,
         borderStyle: 'none', background: 'rgba(0, 0, 0, 1)', colour: '#ffffff', stroke: 0,
         splits: [{ name: 'Cross', time: 0 }], stopTime: 5000, splitsBackground: true,
@@ -514,7 +574,7 @@ test('border corners follow the background corners on every frame', () => {
     const strokes = [];
     let clips = 0;
     const ctx = {
-        measureText: () => ({ width: 10, fontBoundingBoxAscent: 15, fontBoundingBoxDescent: 5 }),
+        measureText: () => ({ width: 10, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 5 }),
         clearRect() {}, beginPath() {}, setLineDash() {}, save() {}, restore() {}, fill() {}, fillText() {}, strokeText() {},
         clip() { clips++; },
         roundRect(...args) { this.radius = args[4]; },
@@ -522,7 +582,7 @@ test('border corners follow the background corners on every frame', () => {
     };
     const canvas = { width: 640, height: 480, getContext: () => ctx };
     const settings = {
-        font: '20px Arial', size: 20, lineHeight: 24, padding: { top: 0, right: 0, bottom: 0, left: 0 },
+        font: '20px Arial', size: 20, padding: { x: 0, y: 0 },
         includeShape: true, custom: true, shapeWidth: 200, shapeHeight: 100, radius: 0,
         borderStyle: 'solid', borderWidth: 20, borderColour: '#ffffff', background: '#000000', colour: '#ffffff', stroke: 2,
         splits: [{ name: 'Cross', time: 0 }], stopTime: 5000, splitsBackground: true,
@@ -538,14 +598,14 @@ test('border corners follow the background corners on every frame', () => {
 test('separate exports draw only the selected visual, centered with independent fit bounds', () => {
     const texts = [], shapes = [];
     const ctx = {
-        measureText: () => ({ width: 10, fontBoundingBoxAscent: 15, fontBoundingBoxDescent: 5 }),
+        measureText: () => ({ width: 10, actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 5 }),
         clearRect() {}, beginPath() {}, save() {}, restore() {}, fill() {}, strokeText() {},
         fillText: (...args) => texts.push(args),
         roundRect: (...args) => shapes.push(args)
     };
     const canvas = { width: 640, height: 480, getContext: () => ctx };
     const settings = {
-        font: '20px Arial', size: 20, lineHeight: 24, padding: { top: 0, right: 0, bottom: 0, left: 0 },
+        font: '20px Arial', size: 20, padding: { x: 0, y: 0 },
         includeShape: true, custom: true, shapeWidth: 200, shapeHeight: 100, radius: 10,
         borderStyle: 'none', background: '#000000', colour: '#ffffff', stroke: 0,
         splits: [{ name: 'Cross', time: 0 }], stopTime: 5000, elapsed: 5000, splitsBackground: true

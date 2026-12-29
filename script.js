@@ -15,9 +15,10 @@ const bgColourInput = document.getElementById('bgcolour');
 const timerFontInput = document.getElementById('font-picker');
 
 const backgroundShapeInput = document.getElementById('background-shape');
-const customDimensionsInput = document.getElementById('custom-dimensions');
+const fitInput = document.getElementById('fit-final-time');
 const shapeWidthInput = document.getElementById('shape-width');
 const shapeHeightInput = document.getElementById('shape-height');
+const offsetInputs = [document.getElementById('offset-x'), document.getElementById('offset-y')];
 const lockAspectRatioInput = document.getElementById('lock-aspect-ratio');
 let lockedAspectRatio = Number(window.TimerSettings?.state.shapeRatio) || Number(shapeWidthInput.value) / Number(shapeHeightInput.value);
 
@@ -29,7 +30,7 @@ function updateNumberField(id, value) {
 
 function updateSliderValues() {
     for (const id of ['shape-width', 'shape-height', 'corner-radius', 'border-width',
-        'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'font-size', 'text-stroke-width']) {
+        'padding-horizontal', 'padding-vertical', 'offset-x', 'offset-y', 'font-size', 'text-stroke-width']) {
         const input = document.getElementById(id);
         updateNumberField(id, input.value);
     }
@@ -38,6 +39,7 @@ function updateSliderValues() {
 const cornerRadiusInput = document.getElementById('corner-radius');
 
 function updateCornerRadius() {
+    cornerRadiusInput.disabled = backgroundShapeInput.value === 'oval';
     const value = Number(cornerRadiusInput.value);
     const radius = Number.isFinite(value) ? Math.min(2000, Math.max(0, value)) : 0;
     timer.style.borderRadius = backgroundShapeInput.value === 'oval' ? '50%' : `${radius}px`;
@@ -74,111 +76,35 @@ borderWidthInput.addEventListener('change', () => {
 });
 updateTimerBorder();
 
-// Only visible digits occupy space; padding controls the background on each side.
-const paddingInputs = Object.fromEntries(
-    ['top', 'right', 'bottom', 'left'].map(side => [
-        side, document.getElementById(`padding-${side}`)
-    ])
-);
-
-const lockSpacingRatioInput = document.getElementById('lock-spacing-ratio');
-let spacingProportions;
-function captureSpacingProportions() {
-    spacingProportions = Object.fromEntries(Object.entries(paddingInputs).map(([side, input]) => [side, Number(input.value)]));
-    // An all-zero starting point grows equally in each direction.
-    if (Object.values(spacingProportions).every(value => value === 0)) {
-        for (const side in spacingProportions) spacingProportions[side] = 1;
-    }
-    for (const [side, input] of Object.entries(paddingInputs)) {
-        input.disabled = lockSpacingRatioInput.checked && spacingProportions[side] === 0;
-        updateNumberField(input.id, input.value);
-    }
-}
-lockSpacingRatioInput.addEventListener('change', captureSpacingProportions);
-captureSpacingProportions();
-const savedSpacing = window.TimerSettings?.state.spacingProportions;
-if (savedSpacing && Object.keys(paddingInputs).every(side => Number.isFinite(savedSpacing[side]) && savedSpacing[side] >= 0)
-    && Object.values(savedSpacing).some(value => value > 0)) {
-    spacingProportions = savedSpacing;
-    for (const [side, input] of Object.entries(paddingInputs)) input.disabled = lockSpacingRatioInput.checked && spacingProportions[side] === 0;
-}
-
-function updateBackgroundSpacing() {
-    for (const [side, input] of Object.entries(paddingInputs)) {
-        const value = Number(input.value);
-        const padding = Number.isFinite(value) ? Math.min(2000, Math.max(0, value)) : 0;
-        timer.style.setProperty(`padding-${side}`, backgroundShapeInput.value === 'oval' ? '0px' : `${padding}px`);
-    }
-    updateSliderValues();
-}
-
-for (const input of Object.values(paddingInputs)) {
-    input.addEventListener('input', () => {
-        if (lockSpacingRatioInput.checked) {
-            const side = input.id.slice(8);
-            const base = spacingProportions[side];
-            if (base > 0) {
-                const scale = Math.min(Number(input.value) / base, 2000 / Math.max(...Object.values(spacingProportions)));
-                for (const [otherSide, otherInput] of Object.entries(paddingInputs)) {
-                    otherInput.value = spacingProportions[otherSide] * scale;
-                }
-            }
-        }
-        updateBackgroundSpacing();
-    });
-    input.addEventListener('change', () => {
-        input.value = parseFloat(timer.style.getPropertyValue(`padding-${input.id.slice(8)}`));
-    });
+// video-export.js lays out the timer, so these controls only need to keep their fields in step.
+for (const id of ['padding-horizontal', 'padding-vertical', 'offset-x', 'offset-y']) {
+    document.getElementById(id).addEventListener('input', updateSliderValues);
 }
 
 document.getElementById('center-time').addEventListener('click', () => {
-    for (const [first, second] of [['left', 'right'], ['top', 'bottom']]) {
-        const average = (parseFloat(timer.style.getPropertyValue(`padding-${first}`)) +
-            parseFloat(timer.style.getPropertyValue(`padding-${second}`))) / 2;
-        paddingInputs[first].value = average;
-        paddingInputs[second].value = average;
-    }
-    captureSpacingProportions();
-    updateBackgroundSpacing();
+    for (const input of offsetInputs) input.value = 0;
+    updateSliderValues();
 });
-updateBackgroundSpacing();
 
-function updateBackgroundShape() {
-    const oval = backgroundShapeInput.value === 'oval';
-    timer.classList.toggle('oval', oval);
-    const customSize = oval || customDimensionsInput.checked;
-    customDimensionsInput.disabled = oval;
-    timer.classList.toggle('custom-size', customSize);
-    document.getElementById('background-spacing').disabled = oval;
-    cornerRadiusInput.disabled = oval;
-    for (const [dimension, input] of [['width', shapeWidthInput], ['height', shapeHeightInput]]) {
-        const value = Number(input.value);
-        const size = Number.isFinite(value) ? Math.min(4000, Math.max(1, value)) : 1;
-        timer.style[dimension] = customSize ? `${size}px` : '';
-    }
-    updateCornerRadius();
-    updateBackgroundSpacing();
+function updateSizeControls() {
+    document.getElementById('fit-size').hidden = !fitInput.checked;
+    document.getElementById('manual-size').hidden = fitInput.checked;
 }
 
-backgroundShapeInput.addEventListener('change', updateBackgroundShape);
-// Keep the settings in place while the timer above them changes height.
-function updateDimensionsWithoutMovingControls() {
-    const anchorTop = customDimensionsInput.getBoundingClientRect().top;
-    document.body.style.paddingTop = '0px';
-    updateBackgroundShape();
-
-    let targetScroll = window.scrollY +
-        customDimensionsInput.getBoundingClientRect().top - anchorTop;
-    if (targetScroll < 0) {
-        // At the top of the page, retain room above the timer so shrinking it
-        // can still leave the controls at their previous viewport position.
-        document.body.style.paddingTop = `${-targetScroll}px`;
-        targetScroll = 0;
+fitInput.addEventListener('change', () => {
+    if (!fitInput.checked) {
+        // Start from the fitted size, so turning this off never changes how the timer looks.
+        shapeWidthInput.value = timer.offsetWidth;
+        shapeHeightInput.value = timer.offsetHeight;
+        lockedAspectRatio = Number(shapeWidthInput.value) / Number(shapeHeightInput.value);
+        for (const input of offsetInputs) input.value = 0;
+        updateSliderValues();
     }
-    window.scrollTo({ top: targetScroll, left: window.scrollX, behavior: 'instant' });
-}
+    updateSizeControls();
+});
+updateSizeControls();
 
-customDimensionsInput.addEventListener('change', updateDimensionsWithoutMovingControls);
+backgroundShapeInput.addEventListener('change', updateCornerRadius);
 function clampDimension(value) {
     const number = Number(value);
     return Number.isFinite(number) ? Math.min(4000, Math.max(1, number)) : 1;
@@ -193,7 +119,6 @@ lockAspectRatioInput.addEventListener('change', () => {
 });
 
 function resizeBackground(input) {
-    customDimensionsInput.checked = true;
     if (lockAspectRatioInput.checked) {
         // Clamp the pair together so neither limit breaks the captured ratio.
         const width = input === shapeWidthInput
@@ -204,7 +129,7 @@ function resizeBackground(input) {
         shapeWidthInput.value = limitedWidth;
         shapeHeightInput.value = limitedWidth / lockedAspectRatio;
     }
-    updateBackgroundShape();
+    updateSliderValues();
 }
 
 for (const input of [shapeWidthInput, shapeHeightInput]) {
@@ -219,7 +144,6 @@ for (const input of [shapeWidthInput, shapeHeightInput]) {
         resizeBackground(input);
     });
 }
-updateBackgroundShape();
 
 // timer digits/separators
 const hour1 = document.getElementById('hour1');
@@ -234,6 +158,17 @@ const secDecimalSep = document.getElementById('secDecimalSep');
 const ds = document.getElementById('ds');
 const cs = document.getElementById('cs');
 const ms = document.getElementById('ms');
+
+// Digits and separators that appear as the time increases, and when each one does.
+const extraParts = [
+    [10 * 1000, sec1],
+    [60 * 1000, msSep],
+    [60 * 1000, min2],
+    [10 * 60 * 1000, min1],
+    [60 * 60 * 1000, hmSep],
+    [60 * 60 * 1000, hour2],
+    [10 * 60 * 60 * 1000, hour1]
+];
 
 let delayTimerInterval;
 let timerInterval;
@@ -268,12 +203,31 @@ function updateDelay(){
     delayTime = delayInput.value * 1000;
 }
 
-function updateStopTime(){
-    resetTimer();
-    stopTime = 
-        stopInputHours.value * 60 * 60 * 1000 +
+function readStopTime(){
+    return stopInputHours.value * 60 * 60 * 1000 +
         stopInputMinutes.value * 60 * 1000 +
         stopInputSeconds.value * 1000;
+}
+
+function updateStopTime(){
+    resetTimer();
+    stopTime = readStopTime();
+}
+
+// Lay out the parts needed by the stop time from the start, but keep them invisible until
+// they are reached, so the timer doesn't resize and the digits already showing never move.
+function reserveExtraParts(){
+    const finalTime = readStopTime();
+    for (const [threshold, part] of extraParts) {
+        const reserved = part.style.display === "none" && finalTime >= threshold;
+        if (reserved) part.style.display = "block";
+        part.style.visibility = reserved ? "hidden" : "";
+    }
+}
+
+function showPart(part){
+    part.style.display = "block";
+    part.style.visibility = "";
 }
 
 function updateSpeed(){
@@ -693,6 +647,8 @@ function updateTimeFormat(){
             increaseDigitThreshold = Infinity;
             break;
     }
+
+    reserveExtraParts();
 }
 
 function startDelay(){
@@ -777,29 +733,29 @@ function updateTimer(elapsedTime){
         switch (increaseDigitThreshold) {
             case 10 * 1000:
                 increaseDigitThreshold = 60 * 1000;
-                sec1.style.display = "block";
+                showPart(sec1);
                 break;
 
             case 60 * 1000:
                 increaseDigitThreshold = 10 * 60 * 1000;
-                msSep.style.display = "block";
-                min2.style.display = "block";
+                showPart(msSep);
+                showPart(min2);
                 break;
             
             case 10 * 60 * 1000:
                 increaseDigitThreshold = 60 * 60 * 1000;
-                min1.style.display = "block";
+                showPart(min1);
                 break;
 
             case 60 * 60 * 1000:
                 increaseDigitThreshold = 10 * 60 * 60 * 1000;
-                hmSep.style.display = "block";
-                hour2.style.display = "block";
+                showPart(hmSep);
+                showPart(hour2);
                 break;
             
             case 10 * 60 * 60 * 1000:
                 increaseDigitThreshold = Infinity;
-                hour1.style.display = "block";
+                showPart(hour1);
                 break;
         }
     }
@@ -809,9 +765,10 @@ startButton.addEventListener('click', startDelay);
 stopButton.addEventListener('click', stopTimer);
 resetButton.addEventListener('click', resetTimer);
 delayInput.addEventListener('change', updateDelay);
-stopInputHours.addEventListener('change', updateStopTime);
-stopInputMinutes.addEventListener('change', updateStopTime);
-stopInputSeconds.addEventListener('change', updateStopTime);
+// Update while typing so the background resizes straight away, like the video preview.
+for (const input of [stopInputHours, stopInputMinutes, stopInputSeconds]) {
+    input.addEventListener('input', updateStopTime);
+}
 speedInput.addEventListener('change', updateSpeed);
 formatSelector.addEventListener('change', updateTimeFormat);
 textColourInput.addEventListener('input', () => {
@@ -917,7 +874,6 @@ updateOpacity();
 timer.style.fontFamily = `"${timerFontInput.value}"`;
 updateFontStyle();
 window.TimerSettings?.registerState('shapeRatio', () => lockedAspectRatio);
-window.TimerSettings?.registerState('spacingProportions', () => spacingProportions);
 
 function backgroundFill(hex, opacityPercent) {
     const channels = [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16));

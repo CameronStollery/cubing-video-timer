@@ -25,6 +25,29 @@
         const strength = Number(stored.controls['text-opacity'] ?? 100);
         if (Number.isFinite(strength)) stored.controls['text-opacity'] = String(100 - strength);
     }
+    // Four spacing sliders used to both size the background and move the time. Now padding sizes a
+    // fitted background, and offsets move the time within one with its own width and height.
+    if (stored.controls?.['custom-dimensions'] !== undefined) {
+        const old = stored.controls;
+        const read = (id, fallback) => Number.isFinite(Number(old[id] ?? fallback)) ? Number(old[id] ?? fallback) : fallback;
+        const oval = old['background-shape'] === 'oval';
+        const fit = !oval && !old['custom-dimensions'];
+        const [top, right, bottom, left] = ['top', 'right', 'bottom', 'left'].map(side => oval ? 0 : read(`padding-${side}`, 32));
+        const border = (old['border-style'] ?? 'none') === 'none' ? 0 : read('border-width', 2) * 2;
+        old['fit-final-time'] = fit;
+        old['padding-horizontal'] = String(oval ? 32 : Math.round((left + right) / 2));
+        old['padding-vertical'] = String(oval ? 37 : Math.round((top + bottom) / 2));
+        if (!fit) {
+            // Spacing larger than the chosen dimensions used to enlarge the background.
+            old['shape-width'] = String(Math.min(4000, Math.max(read('shape-width', 400), left + right + border)));
+            old['shape-height'] = String(Math.min(4000, Math.max(read('shape-height', 400), top + bottom + border)));
+            old['offset-x'] = String(Math.round((left - right) / 2));
+            old['offset-y'] = String(Math.round((top - bottom) / 2));
+        }
+        for (const id of ['custom-dimensions', 'lock-spacing-ratio', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left']) delete old[id];
+        // video-export.js finishes the vertical conversion once it can measure the font.
+        stored.state = { ...stored.state, lineHeightSpacing: true };
+    }
     for (const input of controls) {
         const value = stored.controls?.[input.id];
         if (input.type === 'checkbox') {

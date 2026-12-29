@@ -1,5 +1,3 @@
-/* The dimension toggle handles its own scroll anchoring. */
-html { overflow-anchor: none; }
 body {
     margin: 0;
     padding-bottom: 40px;
@@ -20,19 +18,16 @@ body {
     color: #ff0000;
     text-align: center;
     margin: 2rem;
-    padding: 32px 32px 48px;
     flex-shrink: 0;
     border-radius: 2rem;
     display: flex;
-}
-.digit { width: 1ch; padding: 0; margin: 0; }
-#hour1, #hour2, #hmSep, #min1, #min2, #msSep, #ms { display: none; }
-#timer > span { flex-shrink: 0; }
-#timer.oval, #timer.custom-size {
     box-sizing: border-box;
     justify-content: center;
     align-items: center;
 }
+.digit { width: 1ch; padding: 0; margin: 0; }
+#hour1, #hour2, #hmSep, #min1, #min2, #msSep, #ms { display: none; }
+#timer > span { flex-shrink: 0; }
 #buttons { display: flex; justify-content: center; gap: 12px; margin: 0 16px 28px; }
 button, input, select { font: inherit; }
 button {
@@ -122,15 +117,18 @@ input[type="checkbox"] { accent-color: #345fba; margin: 0; width: 16px; height: 
 .settings-stack { display: grid; gap: 20px; min-width: 0; }
 fieldset.control { border: 0; padding: 0; min-inline-size: 0; }
 legend { padding: 0; margin-bottom: 12px; font-size: 13px; font-weight: 650; color: #526176; }
-#shape-dimensions, .timer-border, .text-appearance, .video-dimensions {
+.size-fields, .timer-border, .text-appearance, .video-dimensions {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 12px 10px;
     align-items: center;
 }
-#shape-dimensions { margin-top: 14px; }
+.size-fields[hidden] { display: none; }
+.fit-row { margin-top: 14px; }
+#fit-size { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+#fit-size .slider-control { margin-bottom: 8px; }
 .timer-shape > select { display: block; width: 100%; margin-top: 6px; }
-#shape-dimensions .dimension-mode, #shape-dimensions .hint, .text-appearance .hint { grid-column: 1 / -1; }
+.size-fields .dimension-mode, .size-fields .hint, .size-fields button, .text-appearance .hint { grid-column: 1 / -1; }
 .dimension-mode, .check-row { display: flex; align-items: center; gap: 8px; }
 .slider-control { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .slider-control input[type="range"] { width: 100%; min-width: 0; margin: 0; accent-color: #4268bd; cursor: pointer; }
@@ -158,7 +156,7 @@ legend + .help { margin-top: 0; }
 #corner-radius-help { margin-top: 6px; }
 .spacing-inputs { display: grid; gap: 12px; }
 .spacing-inputs label { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 8px; }
-#center-time { margin: 14px 0 8px; }
+#center-time { justify-self: start; }
 #video-export { margin-top: 20px; }
 .export-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px; align-items: start; }
 .export-settings, .export-preview { min-width: 0; }

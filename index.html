@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width,
     initial-scale=1.0">
     <title>Cubing Video Timer</title>
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
     <link rel="stylesheet" href="fonts.css?v=2">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:400,400i,700,700i|Roboto:400,400i,700,700i|Lato:400,400i,700,700i|Poppins:400,400i,700,700i|Inter:400,400i,700,700i&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat:400,400i,700,700i|Raleway:400,400i,700,700i|Nunito:400,400i,700,700i|Ubuntu:400,400i,700,700i|Roboto+Mono:400,400i,700,700i|Source+Code+Pro:400,400i,700,700i|IBM+Plex+Mono:400,400i,700,700i|Merriweather:400,400i,700,700i|Playfair+Display:400,400i,700,700i|Orbitron:400,700&amp;display=swap">
@@ -247,27 +247,28 @@
                 <option value="rectangle" selected>Square / rectangle</option>
                 <option value="oval">Circle / oval</option>
             </select>
-            <div id="shape-dimensions">
-                <label class="dimension-mode"><input type="checkbox" id="custom-dimensions"> Use custom dimensions</label>
+            <label class="check-row fit-row"><input type="checkbox" id="fit-final-time" checked> Fit to final time</label>
+            <p class="help hint">Sizes the background to fit the time the timer stops at. Turn off to set the size and position yourself.</p>
+            <div class="size-fields" id="fit-size">
+                <label for="padding-horizontal">Horizontal padding:</label>
+                <span class="slider-control"><input type="range" id="padding-horizontal" value="32" min="0" max="400"><input type="number" class="slider-value" id="padding-horizontal-value" data-slider="padding-horizontal" value="32" min="0" max="400" aria-label="Horizontal padding (px)"><span class="slider-unit" aria-hidden="true">px</span></span>
+                <label for="padding-vertical">Vertical padding:</label>
+                <span class="slider-control"><input type="range" id="padding-vertical" value="37" min="0" max="400"><input type="number" class="slider-value" id="padding-vertical-value" data-slider="padding-vertical" value="37" min="0" max="400" aria-label="Vertical padding (px)"><span class="slider-unit" aria-hidden="true">px</span></span>
+                <p class="help hint">Space between the final time and the edge of the background.</p>
+            </div>
+            <div class="size-fields" id="manual-size" hidden>
                 <label class="dimension-mode"><input type="checkbox" id="lock-aspect-ratio"> Lock aspect ratio</label>
-                <label for="shape-width">Width (px):</label>
+                <label for="shape-width">Width:</label>
                 <span class="slider-control"><input type="range" id="shape-width" value="400" min="1" max="4000"><input type="number" class="slider-value" id="shape-width-value" data-slider="shape-width" value="400" min="1" max="4000" aria-label="Shape width (px)"><span class="slider-unit" aria-hidden="true">px</span></span>
-                <label for="shape-height">Height (px):</label>
+                <label for="shape-height">Height:</label>
                 <span class="slider-control"><input type="range" id="shape-height" value="400" min="1" max="4000"><input type="number" class="slider-value" id="shape-height-value" data-slider="shape-height" value="400" min="1" max="4000" aria-label="Shape height (px)"><span class="slider-unit" aria-hidden="true">px</span></span>
-                <p class="help hint">Equal dimensions make a circle. Turn off custom dimensions to auto-fit rectangles.</p>
+                <label for="offset-x">X offset:</label>
+                <span class="slider-control"><input type="range" id="offset-x" value="0" min="-1000" max="1000"><input type="number" class="slider-value" id="offset-x-value" data-slider="offset-x" value="0" min="-1000" max="1000" aria-label="X offset (px)"><span class="slider-unit" aria-hidden="true">px</span></span>
+                <label for="offset-y">Y offset:</label>
+                <span class="slider-control"><input type="range" id="offset-y" value="0" min="-1000" max="1000"><input type="number" class="slider-value" id="offset-y-value" data-slider="offset-y" value="0" min="-1000" max="1000" aria-label="Y offset (px)"><span class="slider-unit" aria-hidden="true">px</span></span>
+                <p class="help hint">Offsets move the final time from the centre: positive values go right and down. Equal width and height make an exact circle.</p>
+                <button type="button" id="center-time">Centre time</button>
             </div>
-        </fieldset><fieldset class="control background-spacing" id="background-spacing">
-            <legend>Spacing</legend>
-            <label class="check-row"><input type="checkbox" id="lock-spacing-ratio"> Lock spacing proportions</label>
-            <p class="help hint">Scales all four sides together. Zero sides stay zero until unlocked.</p>
-            <div class="spacing-inputs">
-                <label for="padding-top">Top <span class="slider-control"><input type="range" id="padding-top" value="32" min="0" max="400"><input type="number" class="slider-value" id="padding-top-value" data-slider="padding-top" value="32" min="0" max="400" aria-label="Padding top (px)"><span class="slider-unit" aria-hidden="true">px</span></span></label>
-                <label for="padding-right">Right <span class="slider-control"><input type="range" id="padding-right" value="32" min="0" max="400"><input type="number" class="slider-value" id="padding-right-value" data-slider="padding-right" value="32" min="0" max="400" aria-label="Padding right (px)"><span class="slider-unit" aria-hidden="true">px</span></span></label>
-                <label for="padding-bottom">Bottom <span class="slider-control"><input type="range" id="padding-bottom" value="32" min="0" max="400"><input type="number" class="slider-value" id="padding-bottom-value" data-slider="padding-bottom" value="32" min="0" max="400" aria-label="Padding bottom (px)"><span class="slider-unit" aria-hidden="true">px</span></span></label>
-                <label for="padding-left">Left <span class="slider-control"><input type="range" id="padding-left" value="32" min="0" max="400"><input type="number" class="slider-value" id="padding-left-value" data-slider="padding-left" value="32" min="0" max="400" aria-label="Padding left (px)"><span class="slider-unit" aria-hidden="true">px</span></span></label>
-            </div>
-            <button type="button" id="center-time">Centre time</button>
-            <p class="help hint">Balances opposite sides while keeping the background size.</p>
         </fieldset></div>
                 <div class="settings-stack"><div class="control">
             <label for="bgcolour">Background colour:</label>
@@ -491,10 +492,10 @@
     </section>
 
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.6.0/dist/js/tom-select.complete.min.js"></script>
-    <script src="settings.js?v=4"></script>
-    <script src="script.js?v=3" ></script>
+    <script src="settings.js?v=5"></script>
+    <script src="script.js?v=5" ></script>
     <script src="splits.js?v=3"></script>
-    <script src="video-export.js?v=6"></script>
+    <script src="video-export.js?v=8"></script>
     <script src="preview.js?v=2"></script>
     <script src="presets.js?v=2"></script>
     <script src="slider-values.js?v=2"></script>

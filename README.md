@@ -7,7 +7,7 @@ Features:
 - Adjust the speed at which the timer updates - useful for time lapse and (especially for) slow-motion videos
 - Display the time in the desired format, and it will update when necessary (e.g. if the format is set to S.XX, the timer will only show one seconds digit up to 9.99, and then update to show two digits for 10.00 onwards)
 - Customisable timer and background colours, fonts, font size and text stroke
-- Adjustable background shape, dimensions, spacing, border and corner roundness
+- Adjustable background shape, size, border and corner roundness, with automatic fitting to the final time
 - Up to 8 named splits
 - Multiple presets can be saved and reused
 - Video exports of the timer/splits/both as MP4 (in-browser) or MOV (requires running local server)
@@ -29,6 +29,16 @@ Use **Presets** to name a setup and **Save as new**. Select a saved preset and c
 restore it (the page reloads and playback resets). **Update** replaces that preset with the current
 settings and name. **Delete** removes it, with an **Undo delete** action available until the page reloads.
 Presets are stored locally in the same browser and include all timing, appearance and export settings.
+
+## Background size
+
+**Fit to final time** (on by default) sizes the background around the time the timer stops at, so it
+never resizes while the timer runs. **Horizontal padding** and **Vertical padding** set the space around
+the visible digits. Ovals are sized so the padded time fits inside the curve.
+
+Turn it off to choose an exact width and height. This starts from the fitted size. **X offset** and
+**Y offset** move the time from the centre of the background without changing its size, and
+**Centre time** resets both. For an exact circle, set equal width and height.
 
 ## Named splits
 

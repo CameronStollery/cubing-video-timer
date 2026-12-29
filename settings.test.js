@@ -7,8 +7,13 @@ const source = fs.readFileSync('settings.js', 'utf8');
 function page(storage) {
     const controls = [
         { id: 'font-size', type: 'range', value: '112', min: '16', max: '400' },
-        { id: 'custom-dimensions', type: 'checkbox', checked: false },
-        { id: 'padding-top', type: 'range', value: '32', min: '0', max: '2000', disabled: true },
+        { id: 'fit-final-time', type: 'checkbox', checked: true },
+        { id: 'padding-horizontal', type: 'range', value: '32', min: '0', max: '400', disabled: true },
+        { id: 'padding-vertical', type: 'range', value: '37', min: '0', max: '400' },
+        { id: 'shape-width', type: 'range', value: '400', min: '1', max: '4000' },
+        { id: 'shape-height', type: 'range', value: '400', min: '1', max: '4000' },
+        { id: 'offset-x', type: 'range', value: '0', min: '-1000', max: '1000' },
+        { id: 'offset-y', type: 'range', value: '0', min: '-1000', max: '1000' },
         { id: 'textcolour', type: 'color', value: '#ff0000' },
         { id: 'reverse-text', type: 'checkbox', checked: false },
         { id: 'text-opacity', type: 'range', value: '100', min: '0', max: '100' },
@@ -39,8 +44,8 @@ test('settings round-trip includes disabled fields, toggles and hidden lock rati
     const storage = { getItem: () => saved, setItem: (_, value) => { saved = value; } };
     const first = page(storage);
     first.elements['font-size'].value = '200';
-    first.elements['custom-dimensions'].checked = true;
-    first.elements['padding-top'].value = '75.5';
+    first.elements['fit-final-time'].checked = false;
+    first.elements['padding-horizontal'].value = '75.5';
     first.elements.textcolour.value = '#123456';
     first.elements['video-format'].value = 'mp4';
     first.elements['bold-toggle'].classList.toggle('active', true);
@@ -84,7 +89,7 @@ test('loading a preset survives pagehide and restores its values on reload', () 
 
 test('reset restores standard defaults and clears saved lock state without touching presets', () => {
     const data = new Map([
-        ['cubing-video-timer.settings.v1', JSON.stringify({ controls: { 'font-size': '300', 'custom-dimensions': true }, toggles: { 'bold-toggle': true, 'italic-toggle': false }, state: { videoRatio: 2 } })],
+        ['cubing-video-timer.settings.v1', JSON.stringify({ controls: { 'font-size': '300', 'fit-final-time': false }, toggles: { 'bold-toggle': true, 'italic-toggle': false }, state: { videoRatio: 2 } })],
         ['cubing-video-timer.presets.v1', 'named presets remain here']
     ]);
     const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) };
@@ -94,7 +99,7 @@ test('reset restores standard defaults and clears saved lock state without touch
     current.events.pagehide();
     const next = page(storage);
     assert.equal(next.elements['font-size'].value, '112');
-    assert.equal(next.elements['custom-dimensions'].checked, false);
+    assert.equal(next.elements['fit-final-time'].checked, true);
     assert.equal(next.elements['bold-toggle'].classList.contains('active'), false);
     assert.equal(next.elements['italic-toggle'].classList.contains('active'), true);
     assert.equal(Object.keys(next.window.TimerSettings.state).length, 0);
@@ -124,4 +129,30 @@ test('older cut-out strength converts to text opacity once', () => {
     assert.equal(opacity({ controls: { 'reverse-text': false, 'text-opacity': '30' } }), '30');
     load({ controls: { 'reverse-text': true, 'text-opacity': '30' } }).events.pagehide();
     assert.equal(opacity(JSON.parse(saved)), '70');
+});
+
+test('older spacing converts to fitted padding, or to exact dimensions and offsets', () => {
+    let saved;
+    const load = settings => page({ getItem: () => JSON.stringify(settings), setItem: (_, value) => { saved = value; } });
+    const read = current => Object.fromEntries(['fit-final-time', 'padding-horizontal', 'padding-vertical', 'shape-width', 'shape-height', 'offset-x', 'offset-y']
+        .map(id => [id, id === 'fit-final-time' ? current.elements[id].checked : Number(current.elements[id].value)]));
+    const old = { 'background-shape': 'rectangle', 'custom-dimensions': false, 'lock-spacing-ratio': true, 'shape-width': '300', 'shape-height': '200',
+        'padding-top': '10', 'padding-right': '20', 'padding-bottom': '30', 'padding-left': '60', 'border-style': 'solid', 'border-width': '5' };
+    const fitted = load({ controls: old });
+    assert.deepEqual(read(fitted), { 'fit-final-time': true, 'padding-horizontal': 40, 'padding-vertical': 20,
+        'shape-width': 300, 'shape-height': 200, 'offset-x': 0, 'offset-y': 0 });
+    assert.equal(fitted.window.TimerSettings.state.lineHeightSpacing, true);
+    const custom = read(load({ controls: { ...old, 'custom-dimensions': true } }));
+    assert.deepEqual([custom['fit-final-time'], custom['shape-width'], custom['shape-height'], custom['offset-x'], custom['offset-y']], [false, 300, 200, 20, -10]);
+    const enlarged = read(load({ controls: { ...old, 'custom-dimensions': true, 'shape-width': '50' } }));
+    assert.equal(enlarged['shape-width'], 90, 'keeps the size that spacing and border used to force');
+    const oval = read(load({ controls: { ...old, 'background-shape': 'oval' } }));
+    assert.deepEqual([oval['fit-final-time'], oval['shape-width'], oval['offset-x'], oval['offset-y']], [false, 300, 0, 0]);
+
+    load({ controls: { ...old, 'custom-dimensions': true } }).events.pagehide();
+    const stored = JSON.parse(saved);
+    assert.equal(Object.keys(stored.controls).some(id => /^(custom-dimensions|lock-spacing-ratio|padding-(top|right|bottom|left))$/.test(id)), false);
+    const reloaded = load(stored);
+    assert.deepEqual(read(reloaded), custom, 'converts only once');
+    assert.equal(reloaded.window.TimerSettings.state.lineHeightSpacing, undefined);
 });
