@@ -159,6 +159,7 @@ To run one file, add its name, e.g. `node --test video-export.test.js`.
 | `settings.test.js` | Saving and restoring settings, handling corrupt or unavailable browser storage, loading presets and resetting to defaults |
 | `presets.test.js` | Saving, updating, renaming, deleting and restoring presets, and handling storage failures |
 | `slider-values.test.js` | Keeping the split name–time gap slider and its number field synchronised |
+| `playback.test.js` | Start delay, stopping, resetting and resuming the timer at different speeds |
 | `font-preview.test.js` | Previewing fonts as they are highlighted in the font menu |
 
 The tests simulate the browser and server, so they don't check real MP4 recording or FFmpeg encoding.
@@ -173,4 +174,4 @@ The tests simulate the browser and server, so they don't check real MP4 recordin
 
 ## Licence
 
-This project is available under the [MIT License](LICENSE). The DSEG fonts in the `fonts` folder are licensed separately under the [SIL Open Font License 1.1](https://openfontlicense.org).
+This project is available under the [MIT License](LICENSE). The DSEG fonts in the `fonts` folder are licensed separately under the [SIL Open Font License 1.1](fonts/DSEG-LICENSE.txt).

@@ -654,6 +654,10 @@ function updateTimeFormat(){
 function startDelay(){
     startDelayTime = Date.now();
 
+    // Prevent a second start during the delay, and let Stop cancel it.
+    startButton.disabled = true;
+    stopButton.disabled = false;
+
     delayTimerInterval = setInterval( ()=> {
         elapsedDelayTime = Date.now() - startDelayTime;
         if (elapsedDelayTime > delayTime) {
@@ -665,10 +669,12 @@ function startDelay(){
 }
 
 function startTimer(){
-    startTime = Date.now() - elapsedTime;
+    startTime = Date.now();
+    // Speed applies only to time since this start, not to time already shown before a stop.
+    const resumedFrom = elapsedTime;
 
     timerInterval = setInterval( ()=> {
-        elapsedTime = (Date.now() - startTime) * speedMultiplier; 
+        elapsedTime = resumedFrom + (Date.now() - startTime) * speedMultiplier;
         if (elapsedTime >= stopTime) {
             stopTimer();
             updateTimer(stopTime);
@@ -683,12 +689,14 @@ function startTimer(){
 }
 
 function stopTimer(){
+    clearInterval(delayTimerInterval);
     clearInterval(timerInterval);
     startButton.disabled = false;
     stopButton.disabled = true;
 }
 
 function resetTimer(){
+    clearInterval(delayTimerInterval);
     clearInterval(timerInterval);
 
     elapsedTime = 0;
@@ -761,7 +769,11 @@ function updateTimer(elapsedTime){
     }
 }
 
-startButton.addEventListener('click', startDelay);
+startButton.addEventListener('click', () => {
+    // The delay only applies to a fresh start, not to resuming after a stop.
+    if (elapsedTime > 0) startTimer();
+    else startDelay();
+});
 stopButton.addEventListener('click', stopTimer);
 resetButton.addEventListener('click', resetTimer);
 delayInput.addEventListener('change', updateDelay);
